@@ -89,10 +89,24 @@ class LocalExecutor:
     name = "local"
 
     def __init__(self, target: Target, workdir: str | None = None):
+        # The working directory is claimed lazily, in prepare, not here.
+        # Constructing an executor used to create one immediately, so a pool
+        # built larger than the work needed, or a run aborted before it started,
+        # left directories behind that nothing would ever clean up. They
+        # accumulated one per executor per aborted run across a sprint.
         self.target = target
-        self.workdir = workdir or tempfile.mkdtemp(prefix="mutiny-")
-        self.copy = os.path.join(self.workdir, "repo")
+        self._workdir = workdir
         self._prepared = False
+
+    @property
+    def workdir(self) -> str:
+        if self._workdir is None:
+            self._workdir = tempfile.mkdtemp(prefix="mutiny-")
+        return self._workdir
+
+    @property
+    def copy(self) -> str:
+        return os.path.join(self.workdir, "repo")
 
     def prepare(self):
         if self._prepared:
@@ -156,7 +170,12 @@ class LocalExecutor:
         return open(os.path.join(self.target.root, rel_path), encoding="utf-8").read()
 
     def cleanup(self):
-        shutil.rmtree(self.workdir, ignore_errors=True)
+        # Nothing to remove if nothing was ever claimed, and asking for
+        # `self.workdir` here would create the very directory being deleted.
+        if self._workdir is not None:
+            shutil.rmtree(self._workdir, ignore_errors=True)
+            self._workdir = None
+        self._prepared = False
 
 
 @dataclass
