@@ -113,6 +113,63 @@ path in `/tmp`, so eight mutants running in parallel raced on the same file. The
 symptom was one mutant in ninety-six changing its verdict between runs. Aloud's
 fixture is now per-process.
 
+## Pointed at itself
+
+A mutation testing tool that has never been mutation tested is asking for trust
+it has not earned. So Mutiny was run against its own three core modules, with
+every apparent survivor confirmed twice, and every survivor read one at a time.
+
+Before is the suite that existed, six tests, all of them about verdicts. After
+is those plus `tests/test_units.py`.
+
+| module | before | after |
+| --- | --- | --- |
+| `mutate.py` | 18% (19 killed, 84 survived) | **99%** (98 killed, 1 survived) |
+| `execute.py` | 53% (46 killed, 40 survived) | **84%** (87 killed, 16 survived) |
+| `engine.py` | 21% (21 killed, 80 survived) | **78%** (74 killed, 21 survived) |
+
+No mutant was ever reported flaky, in either direction, in any run.
+
+The worst thing it turned up was not a bug in the code. It was a hole in the
+tests, one line wide, that would have invalidated every report this tool has
+ever produced:
+
+- **Nothing checked that the suite is run against the mutated file at all.**
+  A working copy is made once per worker and `run_tests` calls `prepare` again
+  on every run, so the latch on that flag is the only thing standing between
+  writing a mutant and having it overwritten by a fresh copy before the suite
+  starts. Nothing tested it. Unlatched, every suite passes, every mutant is
+  published as a finding, and Mutiny tells every project it is pointed at that
+  its tests catch nothing. It is silent too, because a ground truth computed
+  with the same executor is wrong in exactly the same direction and agrees.
+
+Then four defects in the code itself:
+
+- **`judge` was throwing away real kills.** It looked for exception names in
+  the output before noticing that a test had failed an assertion, and a
+  traceback echoes the source line that failed, so any test *about* import
+  errors had its kill filed as a mutant that never ran and dropped out of the
+  score. Measured here: one per module. An assertion failure now wins, because
+  it means a test ran, looked at the result and judged it.
+- **Every literal `1` produced the same mutant twice.** The candidates for a
+  number are itself plus one, minus one, and zero, which for `1` is 2, 0 and 0.
+  One finding reported as two, and double weight in the score.
+- **Two identical sites on one line shared an id**, because the id carried no
+  column. `p.stdout[-4000:], p.stderr[-4000:]` in this repo is exactly that
+  shape, and a ground truth keyed by id silently merged them.
+- **`latest_config.py` was never mutated**, because the source exclusion asked
+  whether `test_` appeared anywhere in the path. A tool that drops a file
+  without a word under-reports the thing it exists to find.
+
+What is left is mostly not worth a test, and saying so is the point. Of the 38
+surviving mutants, four are equivalent and cannot be killed by anything (below).
+The rest are arbitrary constants nudged by one (a 300 second default timeout
+becoming 299, a 4000 character output cap becoming 3999), fields nothing reads,
+belt-and-braces defences whose effect is already guaranteed by the other layer,
+and the wording and indentation of report prose. Writing tests to pin those
+would raise the number and improve nothing, which is the exact behaviour this
+tool exists to expose.
+
 ## What it cannot tell you: equivalent mutants
 
 Some mutations change the code without changing its behaviour, and no test can
@@ -175,7 +232,9 @@ Mutation score on that module: **44% to 63%**, one real bug, no false findings.
 
 ## Status
 
-The engine, the executor, confirmation and the reporting are built and tested.
+The engine, the executor, confirmation and the reporting are built and tested,
+and the tool has been run against its own source.
+
 Semantic mutants from Nemotron, the sandbox executor, and the test-writing
 repair step need a Nebius account.
 

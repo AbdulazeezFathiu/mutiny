@@ -325,6 +325,13 @@ def test_a_mutant_that_never_ran_is_not_a_kill():
     # A passing suite stays a finding even when the noise looks alarming. Only a
     # failure is ever inspected for a reason, because a suite that passed ran.
     assert judge(Run(True, 0.1, 0, stdout="SyntaxError in a fixture"))[0] == "survived"
+    # And a failure with no recognisable reason is still a failure. Mutants
+    # routinely make code raise TypeError at runtime, `return None` followed by
+    # arithmetic being the common one, and a suite that stops on that has
+    # noticed the breakage. Anything short of a reason to think the mutant
+    # never ran is a kill, and the list of those reasons is a closed list.
+    assert judge(Run(False, 0.1, 1, stderr="TypeError: unsupported operand"))[0] == "killed"
+    assert judge(Run(False, 0.1, 1, stdout="1 failed, 3 passed"))[0] == "killed"
     print("PASS killed, survived and errored are told apart correctly")
 
 
@@ -772,10 +779,10 @@ def test_the_summary_states_the_numbers_it_found():
 
     class M:
         path = "a.py"
-    # Two of five noticed, which is 40% and 60%. Both are numbers where being
-    # one percent out shows up in the rounding, which 75/25 is not: the point
-    # of the fixture is that a wrong percentage cannot round back to the right
-    # one and slip through.
+    # Both ways round, because rounding hides small errors in one direction at
+    # a time. A percentage computed one point out of true still prints the
+    # right answer when the share is under a half, so 40/60 pins one line and
+    # 60/40 pins the other, and between them neither can drift unnoticed.
     r.verdicts = ([engine.Verdict(M(), "killed", 0.1) for _ in range(2)]
                   + [engine.Verdict(M(), "survived", 0.1) for _ in range(3)]
                   + [engine.Verdict(M(), "errored", 0.1) for _ in range(2)])
@@ -786,6 +793,13 @@ def test_the_summary_states_the_numbers_it_found():
     assert "2 killed, 3 survived" in out, out
     assert "2 never ran" in out, out
     assert len(out.splitlines()) > 1, "the summary is a report, not one long line"
+
+    r.verdicts = ([engine.Verdict(M(), "killed", 0.1) for _ in range(3)]
+                  + [engine.Verdict(M(), "survived", 0.1) for _ in range(2)])
+    out = r.summary()
+    assert "60% of breakages were noticed" in out, out
+    assert "40% were not" in out, out
+    assert "never ran" not in out, "nothing errored, so nothing should be said"
     print("PASS the summary reports the counts and the share, correctly labelled")
 
 
