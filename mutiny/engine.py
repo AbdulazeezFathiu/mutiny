@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass, field
 
 from .execute import LocalExecutor, Target, Verdict, judge
-from .mutate import generate
+from .mutate import generate, is_data_module
 
 
 @dataclass
@@ -126,6 +126,12 @@ def run(target: Target, *, limit_per_file: int | None = None,
             src = primary.read(rel)
         except (OSError, UnicodeDecodeError) as e:
             report.skipped.append((rel, f"could not read: {e}"))
+            continue
+        if is_data_module(src):
+            # Recorded, not silently dropped. A tool that skips a file without
+            # saying so under-reports the thing it exists to find.
+            report.skipped.append(
+                (rel, "defines no function or class, so it is data not code"))
             continue
         try:
             found = generate(src, rel, limit=limit_per_file)

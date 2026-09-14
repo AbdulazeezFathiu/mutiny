@@ -67,6 +67,33 @@ class Mutant:
                 f"{self.mutated}")
 
 
+def is_data_module(source: str) -> bool:
+    """True when a file is a table rather than code.
+
+    A module that defines no function and no class is data. Mutating it asks
+    whether the tests cover every value in a lookup table, which is never the
+    question anyone is trying to answer, and the answer is always no.
+
+    This is not a rare shape. wcwidth ships generated Unicode tables, and
+    mutating them produced 22,918 of its 25,849 mutants: a run that would have
+    taken three hours to report that nobody tests every codepoint in the East
+    Asian Width database. Excluding them leaves 2,931 mutants over the code that
+    actually decides anything.
+
+    The rule is structural rather than a filename pattern, because "generated"
+    is a convention and `table_` is one project's spelling. A file with no
+    callable in it cannot have behaviour to break.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            return False
+    return True
+
+
 def _annotation_nodes(tree) -> set:
     """Every constant sitting inside a type annotation.
 
