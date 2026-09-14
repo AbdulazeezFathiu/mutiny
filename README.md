@@ -33,6 +33,21 @@ python3 -m mutiny . --test "python3 tests/test_units.py" \
   --only "mutiny/mutate.py" --workers 8
 ```
 
+## Pointed at libraries people actually depend on
+
+| library | mutation score | mutants |
+|---|---|---|
+| python-slugify | **93%** | 209 |
+| tabulate | **82%** | 1,794 |
+| semver | **75%** | 534 |
+
+2,537 mutants, zero flaky verdicts, every row reproducible with one command.
+`docs/CASE_STUDY.md` has the method and, more usefully, what the survivors turn
+out to be made of: three of slugify's look like textbook off-by-one findings and
+a search over 208 inputs each proves all three are equivalent. That is the
+honest ceiling of the technique, and it is why the score is a floor rather than
+a grade.
+
 ## It found real holes in its own author's tests
 
 Pointed at Hearth, a project in the same sprint, against a suite its author had
