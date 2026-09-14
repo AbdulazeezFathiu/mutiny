@@ -32,13 +32,35 @@ class Target:
     ])
     timeout: float = 300.0
 
+    def excluded(self, rel: str) -> bool:
+        """Whether this path is one we must not mutate.
+
+        Asking whether the pattern appears anywhere in the path was too eager.
+        `latest_config.py` contains `test_`, so a real source file was dropped
+        without a word, and a tool that quietly skips a file under-reports
+        exactly what it exists to find. A directory pattern now has to match a
+        whole path component, and a file pattern the file's own name.
+        """
+        parts = rel.split(os.sep)
+        name = parts[-1]
+        for x in self.exclude:
+            if x.endswith("/"):
+                if x.rstrip("/") in parts[:-1]:
+                    return True
+            elif x.endswith(".py"):
+                if name == x:
+                    return True
+            elif name.startswith(x):
+                return True
+        return False
+
     def sources(self) -> list:
         import glob
         found = []
         for pattern in self.source_globs:
             for p in glob.glob(os.path.join(self.root, pattern), recursive=True):
                 rel = os.path.relpath(p, self.root)
-                if any(x in rel for x in self.exclude):
+                if self.excluded(rel):
                     continue
                 if os.path.isfile(p):
                     found.append(rel)
@@ -157,11 +179,19 @@ def judge(run: Run) -> tuple:
     if run.passed:
         return "survived", "every test still passed"
     blob = (run.stdout + run.stderr)
-    for marker in ("SyntaxError", "IndentationError", "ImportError",
-                   "ModuleNotFoundError", "NameError: name"):
-        if marker in blob:
-            # The mutant never ran as code, so the suite was never given the
-            # chance to notice it. Reporting this as a kill would flatter the
-            # tests for something they did not do.
-            return "errored", f"the mutant would not run ({marker})"
+    # An assertion failure means a test ran, looked at the result and judged it,
+    # and that is a kill whatever else the output happens to mention. Checking
+    # the markers first was wrong: a traceback echoes the source line that
+    # failed, so any test *about* import errors, and there are plenty in real
+    # suites, had its kill quietly reclassified as a mutant that never ran and
+    # dropped out of the score. Found by running this tool against itself, where
+    # one kill per module was going missing exactly this way.
+    if "AssertionError" not in blob:
+        for marker in ("SyntaxError", "IndentationError", "ImportError",
+                       "ModuleNotFoundError", "NameError: name"):
+            if marker in blob:
+                # The mutant never ran as code, so the suite was never given the
+                # chance to notice it. Reporting this as a kill would flatter the
+                # tests for something they did not do.
+                return "errored", f"the mutant would not run ({marker})"
     return "killed", "the suite failed"

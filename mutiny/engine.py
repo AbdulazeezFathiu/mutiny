@@ -184,7 +184,11 @@ def run(target: Target, *, limit_per_file: int | None = None,
     # Confirm the findings before publishing them.
     if confirm > 0 and report.survived:
         survivors = list(report.survived)
-        pool2 = [make() for _ in range(min(len(pool), len(survivors)))] or [make()]
+        # No `or [make()]` fallback: the branch above guarantees at least one
+        # survivor and the pool always holds at least the primary, so the list
+        # can never come out empty. A fallback that cannot fire is a mutation
+        # site no test can ever reach.
+        pool2 = [make() for _ in range(min(len(pool), len(survivors)))]
         for ex in pool2:
             ex.prepare()
         avail2 = queue.Queue()

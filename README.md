@@ -21,7 +21,16 @@ Two things separate this from classic mutation testing:
 
 ```bash
 python3 -m mutiny <repo> --test "python3 -m pytest -q" --workers 8
-python3 tests/test_correctness.py
+
+python3 tests/test_units.py        # hermetic, a few seconds
+python3 tests/test_correctness.py  # ground truth, tens of seconds
+```
+
+Pointed at itself, which is the only honest way to ship this:
+
+```bash
+python3 -m mutiny . --test "python3 tests/test_units.py" \
+  --only "mutiny/mutate.py" --workers 8
 ```
 
 ## It found real holes in its own author's tests
@@ -114,15 +123,40 @@ A real example from Aloud. The safety check reads
 always will: with a non-zero tolerance the two sides can never be equal, so the
 two operators cannot disagree. It looks like a gap in the tests and is not one.
 
+Mutiny's own source has four, found by pointing it at itself and read one by one:
+
+- `count_sites` builds a mutator with the sentinel index `-1`. Mutated to `-2`
+  it counts identically, because the counter starts at `-1` and only ever rises,
+  so neither sentinel can ever match.
+- `max(0, workers - 1)` mutated to `max(-1, workers - 1)`. `range(-1)` and
+  `range(0)` are both empty, so the pool comes out the same size either way.
+- `return False` at the end of the exclusion check, mutated to `return None`.
+  Both are falsy and the value is only ever used as a condition.
+- `os.path.join(self.workdir, "repo")` with the `"repo"` blanked. The working
+  copy becomes the working directory itself, which `prepare` and `cleanup` both
+  handle identically.
+
+None of those can be killed, and writing a test that pretends to would be
+theatre of exactly the kind this tool exists to find.
+
 This is a known limit of mutation testing rather than a defect here, but it
 means the score is a floor and not a grade. Read the findings, do not chase the
 number.
 
 ## Correctness
 
+Two suites, for two different jobs.
+
 `tests/test_correctness.py` computes ground truth the slow, unimpeachable way,
 one fresh copy per mutant, and requires 1, 2, 4 and 8 workers to agree with it
-exactly. Both bugs above are pinned there.
+exactly. Both bugs above are pinned there. It takes tens of seconds, because
+that is what proving a verdict costs.
+
+`tests/test_units.py` is hermetic and runs in a few seconds. It covers the
+parts that need no suite at all: the AST transformations, the classification in
+`judge`, the scoring, and the engine's orchestration driven by a fake executor
+that runs no tests. That is what made mutation testing this project against
+itself affordable, and it is the suite to run on every keystroke.
 
 ## It also found a real bug, not just missing tests
 

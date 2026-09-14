@@ -54,7 +54,13 @@ class Mutant:
 
     @property
     def id(self) -> str:
-        return f"{self.path}:{self.line}:{self.kind}:{self.original}->{self.mutated}"
+        # The column is part of the identity because one line can hold two
+        # identical sites. `p.stdout[-4000:], p.stderr[-4000:]` in this
+        # project's own executor is exactly that, and without the column the
+        # two mutants share an id, so a ground truth keyed by id silently
+        # merges them and one finding disappears.
+        return (f"{self.path}:{self.line}:{self.col}:{self.kind}:"
+                f"{self.original}->{self.mutated}")
 
     def describe(self) -> str:
         return (f"{self.path}:{self.line} changed {self.original} to "
@@ -145,9 +151,14 @@ class _Mutator(ast.NodeTransformer):
         elif isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
             # Boundaries, not arbitrary numbers. A test that pins behaviour at a
             # threshold catches these; one that samples the middle does not.
+            # Deduped, because the candidates for 1 are 2, 0 and 0. Emitting
+            # the same mutant twice reports one finding as two and gives that
+            # one change double the weight in the score.
+            offered = []
             for new in (node.value + 1, node.value - 1, 0):
-                if new == node.value:
+                if new == node.value or new in offered:
                     continue
+                offered.append(new)
                 if self._hit():
                     self.applied = ("constant", repr(node.value), repr(new),
                                     node.lineno, node.col_offset)
