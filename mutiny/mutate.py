@@ -67,6 +67,58 @@ class Mutant:
                 f"{self.mutated}")
 
 
+def _annotation_nodes(tree) -> set:
+    """Every constant sitting inside a type annotation.
+
+    Annotations are not executed. Blanking a string inside `Literal['a', 'b']`
+    changes what a type checker believes and nothing a test can observe, so the
+    mutant survives every suite ever written and is unkillable by construction.
+
+    This is not hypothetical noise. Run against python-slugify, a library with a
+    genuinely good suite, nine of the twenty four survivors in its core module
+    were strings inside `Literal[...]` aliases. They dragged an 89% score down
+    and sat in the report next to the real findings, which is the expensive part:
+    a reader who checks two of them and finds both meaningless stops reading.
+
+    Same reasoning as docstrings. If a mutation cannot change behaviour, putting
+    it in front of someone as a gap in their tests is a lie.
+    """
+    out = set()
+    for node in ast.walk(tree):
+        targets = []
+        if isinstance(node, ast.AnnAssign) and node.annotation is not None:
+            targets.append(node.annotation)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.returns is not None:
+                targets.append(node.returns)
+            args = node.args
+            for a in (list(args.args) + list(args.posonlyargs)
+                      + list(args.kwonlyargs)
+                      + [args.vararg, args.kwarg]):
+                if a is not None and a.annotation is not None:
+                    targets.append(a.annotation)
+        for t in targets:
+            for sub in ast.walk(t):
+                out.add(id(sub))
+
+    # A bare `Name = Literal[...]` alias at module level is an annotation in
+    # every sense that matters here, and carries no annotation node to find, so
+    # it is matched on the subscript itself.
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Assign):
+            continue
+        val = node.value
+        if isinstance(val, ast.Subscript):
+            base = val.value
+            name = (base.attr if isinstance(base, ast.Attribute)
+                    else base.id if isinstance(base, ast.Name) else "")
+            if name in ("Literal", "Annotated", "Optional", "Union", "Final",
+                        "ClassVar", "TypeAlias"):
+                for sub in ast.walk(val):
+                    out.add(id(sub))
+    return out
+
+
 def _docstring_nodes(tree) -> set:
     """Every string constant that is a docstring.
 
@@ -198,7 +250,7 @@ def _is_none(node) -> bool:
 def count_sites(source: str) -> int:
     """How many mutations this file offers."""
     tree = ast.parse(source)
-    m = _Mutator(-1, skip=_docstring_nodes(tree))
+    m = _Mutator(-1, skip=_docstring_nodes(tree) | _annotation_nodes(tree))
     m.visit(tree)
     return m.seen + 1
 
@@ -211,7 +263,7 @@ def generate(source: str, path: str = "<unknown>", limit: int | None = None):
     for i in range(total if limit is None else min(total, limit)):
         # Docstring ids are recomputed per copy, since deepcopy gives new objects.
         work = copy.deepcopy(tree)
-        m = _Mutator(i, skip=_docstring_nodes(work))
+        m = _Mutator(i, skip=_docstring_nodes(work) | _annotation_nodes(work))
         mutated = m.visit(work)
         if m.applied is None:
             continue
