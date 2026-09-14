@@ -1,0 +1,167 @@
+"""Running a suite against broken code, and deciding what that proves.
+
+The vocabulary matters because the whole report depends on it.
+
+  killed     the suite failed. Something was checking the behaviour we broke.
+  survived   the suite passed. Nothing was. This is the finding.
+  errored    the mutant would not even import or parse. Not a finding; a mutant
+             that cannot run tells you nothing about the tests.
+  timed out  counted as killed. A suite that hangs is not a suite that passes,
+             and treating a hang as a survivor would report a fabricated hole.
+
+A baseline run comes first and is not optional. Reporting survivors from a suite
+that was already failing is meaningless: the tests were never passing, so of
+course breaking the code did not change that.
+"""
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Target:
+    root: str
+    test_command: list          # e.g. ["python3", "-m", "pytest", "-x", "-q"]
+    source_globs: list = field(default_factory=lambda: ["**/*.py"])
+    exclude: list = field(default_factory=lambda: [
+        "tests/", "test_", ".venv/", "venv/", "build/", "dist/", ".git/",
+        "conftest.py", "setup.py",
+    ])
+    timeout: float = 300.0
+
+    def sources(self) -> list:
+        import glob
+        found = []
+        for pattern in self.source_globs:
+            for p in glob.glob(os.path.join(self.root, pattern), recursive=True):
+                rel = os.path.relpath(p, self.root)
+                if any(x in rel for x in self.exclude):
+                    continue
+                if os.path.isfile(p):
+                    found.append(rel)
+        return sorted(set(found))
+
+
+@dataclass
+class Run:
+    passed: bool
+    seconds: float
+    returncode: int
+    stdout: str = ""
+    stderr: str = ""
+    timed_out: bool = False
+
+
+class LocalExecutor:
+    """Runs mutants in throwaway copies of the repo on this machine.
+
+    Deliberately the same interface a sandbox executor will implement. The
+    engine should not know or care whether a mutant ran in a temp directory here
+    or a microVM somewhere else, which is what makes the local path a real
+    development tool rather than a stub to be thrown away.
+    """
+
+    name = "local"
+
+    def __init__(self, target: Target, workdir: str | None = None):
+        self.target = target
+        self.workdir = workdir or tempfile.mkdtemp(prefix="mutiny-")
+        self.copy = os.path.join(self.workdir, "repo")
+        self._prepared = False
+
+    def prepare(self):
+        if self._prepared:
+            return
+        if os.path.exists(self.copy):
+            shutil.rmtree(self.copy)
+        shutil.copytree(
+            self.target.root, self.copy,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc",
+                                          ".venv", "venv", "node_modules",
+                                          ".pytest_cache"))
+        self._prepared = True
+
+    def _purge_bytecode(self):
+        """Python decides a .pyc is still good from the source's mtime and size.
+
+        A mutation often changes neither: `> 100` becoming `> 101` is the same
+        length, and successive writes land inside the filesystem's timestamp
+        granularity. So the interpreter can run the *previous* mutant's compiled
+        bytecode and the verdict belongs to a different mutant entirely.
+
+        This is not theoretical. Against ground truth computed with a fresh copy
+        per mutant, a reused directory got two verdicts of twenty wrong, in both
+        directions: mutants reported killed that nothing catches, and mutants
+        reported survived that every run catches.
+        """
+        for root, dirs, _ in os.walk(self.copy):
+            for d in list(dirs):
+                if d == "__pycache__":
+                    shutil.rmtree(os.path.join(root, d), ignore_errors=True)
+                    dirs.remove(d)
+
+    def run_tests(self) -> Run:
+        self.prepare()
+        self._purge_bytecode()
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        t0 = time.perf_counter()
+        try:
+            p = subprocess.run(self.target.test_command, cwd=self.copy,
+                               capture_output=True, text=True, env=env,
+                               timeout=self.target.timeout)
+        except subprocess.TimeoutExpired:
+            return Run(False, time.perf_counter() - t0, -1, timed_out=True)
+        return Run(p.returncode == 0, time.perf_counter() - t0, p.returncode,
+                   p.stdout[-4000:], p.stderr[-4000:])
+
+    def with_mutant(self, rel_path: str, source: str) -> Run:
+        """Apply one mutant, run, and put the file back."""
+        self.prepare()
+        full = os.path.join(self.copy, rel_path)
+        original = open(full, encoding="utf-8").read()
+        try:
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(source)
+            return self.run_tests()
+        finally:
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(original)
+
+    def read(self, rel_path: str) -> str:
+        return open(os.path.join(self.target.root, rel_path), encoding="utf-8").read()
+
+    def cleanup(self):
+        shutil.rmtree(self.workdir, ignore_errors=True)
+
+
+@dataclass
+class Verdict:
+    mutant: object
+    outcome: str            # killed | survived | errored
+    seconds: float
+    detail: str = ""
+
+    @property
+    def is_finding(self) -> bool:
+        return self.outcome == "survived"
+
+
+def judge(run: Run) -> tuple:
+    if run.timed_out:
+        # A suite that hangs has not passed. Counting this as a survivor would
+        # invent a hole that is not there.
+        return "killed", "the suite hung, which is a failure not a pass"
+    if run.passed:
+        return "survived", "every test still passed"
+    blob = (run.stdout + run.stderr)
+    for marker in ("SyntaxError", "IndentationError", "ImportError",
+                   "ModuleNotFoundError", "NameError: name"):
+        if marker in blob:
+            # The mutant never ran as code, so the suite was never given the
+            # chance to notice it. Reporting this as a kill would flatter the
+            # tests for something they did not do.
+            return "errored", f"the mutant would not run ({marker})"
+    return "killed", "the suite failed"

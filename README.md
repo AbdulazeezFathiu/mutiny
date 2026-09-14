@@ -17,8 +17,87 @@ Two things separate this from classic mutation testing:
 - **Scale.** Thousands of isolated builds in parallel, which is what sandbox infrastructure
   exists for.
 
+## Run it
+
+```bash
+python3 -m mutiny <repo> --test "python3 -m pytest -q" --workers 8
+python3 tests/test_correctness.py
+```
+
+## It found real holes in its own author's tests
+
+Pointed at Hearth, a project in the same sprint, against a suite its author had
+just written and believed in:
+
+```
+75 runnable mutants in 1.3s
+  45 killed, 30 survived
+  60% of breakages were noticed.
+  40% were not. Those are changes you could ship today with a green suite.
+```
+
+The findings were not noise. A belief held by someone who does not live in the
+household had no test at all. Retiring an already-retired belief had none.
+Asking about a setting nobody had set had none.
+
+The best one was subtler. A test named `test_scope_beats_everything` passed with
+the scope rule deleted entirely, because the scoped belief in the fixture was
+also the most recent one from a member of equal authority, so recency alone
+produced the same answer. The test had never exercised the thing it was named
+after. That is precisely the failure no coverage tool reports, because the line
+was covered the whole time.
+
+Four tests later, and one rewritten fixture: **60% to 73%**.
+
+## What it does
+
+1. **Baseline.** Run the suite untouched. If it is already failing, refuse:
+   survivors from a red suite mean nothing.
+2. **Mutate.** One change at a time, from the AST. Comparison boundaries,
+   arithmetic, boolean operators, constants, dropped return values. Docstrings
+   are excluded, because blanking one is not a breakage and they otherwise swamp
+   the findings.
+3. **Execute.** Each mutant in an isolated copy, in parallel.
+4. **Judge.** Killed, survived, or errored. A mutant that would not run says
+   nothing about the tests and is excluded from the score. A suite that hangs
+   counts as having failed.
+5. **Report.** How much of your coverage is theatre.
+
+## Why this belongs on sandbox infrastructure
+
+Not for speed. For correctness.
+
+Two bugs in the local executor produced wrong verdicts, and both came from
+reusing a working directory:
+
+- Executors were handed to threads round-robin, so two mutants could share a
+  directory and one's restore landed on the other's mutant.
+- Even one thread was not safe. A mutation frequently changes neither a file's
+  size nor its mtime beyond the filesystem's granularity, so Python happily ran
+  the *previous* mutant's cached bytecode and the verdict belonged to a
+  different mutant entirely.
+
+Against ground truth computed with a fresh copy per mutant, a reused directory
+got verdicts wrong in both directions: mutants reported killed that nothing
+catches, and mutants reported survived that every run catches. For a tool whose
+whole claim is that your tests are lying to you, inventing findings is the one
+unrecoverable bug.
+
+A genuinely fresh, disposable environment per mutant is therefore not an
+optimisation, it is the correctness requirement. That is what Token Factory
+Sandboxes are, and the executor interface here is the same either way.
+
+## Correctness
+
+`tests/test_correctness.py` computes ground truth the slow, unimpeachable way,
+one fresh copy per mutant, and requires 1, 2, 4 and 8 workers to agree with it
+exactly. Both bugs above are pinned there.
+
 ## Status
-Scaffold. See `docs/SPEC.md`.
+
+The engine, the executor and the reporting are built and tested. Semantic
+mutants from Nemotron, the sandbox executor, and the test-writing repair step
+need a Nebius account.
 
 ## Built for
 Nebius x NVIDIA Global AI Hackathon 2026, Coding and Agentic Engineering track.

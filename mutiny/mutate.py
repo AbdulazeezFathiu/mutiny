@@ -1,0 +1,215 @@
+"""Breaking the code on purpose.
+
+A mutant is a single, plausible wrong version of one piece of code. Run the test
+suite against it. If every test still passes, nothing in that suite was checking
+the thing you just broke, and the mutant *survived*. A surviving mutant is not a
+hypothetical: it is a specific change you could make to production code today
+that your tests would wave through.
+
+Two kinds are generated here.
+
+Operator mutations are deterministic and cost nothing: swap a comparison, flip a
+boolean, change a constant, drop a call. They are the floor. Every mutation
+testing tool does these, and they still find real holes, because the tests that
+miss them are usually missing the whole behaviour rather than an edge of it.
+
+Semantic mutations come from a model and are the interesting half: not a flipped
+operator but the plausible wrong implementation a tired engineer would actually
+write. Those live in `semantic.py`; this module is the part that needs no key and
+runs anywhere, which makes it the part the tests can rely on.
+"""
+import ast
+import copy
+from dataclasses import dataclass, field
+
+# Comparison swaps. Each maps to the mutations worth trying: the boundary error
+# and the inversion. `<` becoming `<=` is the classic off-by-one that a test
+# checking only the middle of a range will never notice.
+COMPARE_SWAPS = {
+    ast.Lt: [ast.LtE, ast.Gt], ast.LtE: [ast.Lt, ast.GtE],
+    ast.Gt: [ast.GtE, ast.Lt], ast.GtE: [ast.Gt, ast.LtE],
+    ast.Eq: [ast.NotEq], ast.NotEq: [ast.Eq],
+    ast.Is: [ast.IsNot], ast.IsNot: [ast.Is],
+    ast.In: [ast.NotIn], ast.NotIn: [ast.In],
+}
+
+BINOP_SWAPS = {
+    ast.Add: [ast.Sub], ast.Sub: [ast.Add],
+    ast.Mult: [ast.Div], ast.Div: [ast.Mult],
+    ast.FloorDiv: [ast.Div], ast.Mod: [ast.Mult],
+}
+
+BOOLOP_SWAPS = {ast.And: ast.Or, ast.Or: ast.And}
+
+
+@dataclass
+class Mutant:
+    path: str
+    line: int
+    col: int
+    kind: str            # compare | binop | boolop | constant | return | call
+    original: str
+    mutated: str
+    source: str = field(repr=False, default="")
+
+    @property
+    def id(self) -> str:
+        return f"{self.path}:{self.line}:{self.kind}:{self.original}->{self.mutated}"
+
+    def describe(self) -> str:
+        return (f"{self.path}:{self.line} changed {self.original} to "
+                f"{self.mutated}")
+
+
+def _docstring_nodes(tree) -> set:
+    """Every string constant that is a docstring.
+
+    Blanking a docstring is not a breakage. No suite checks them, so every one
+    becomes a survivor, and on a well-commented file they swamp the real
+    findings and drag the score down for nothing. On Hearth's resolver they were
+    the single largest category of "missed" mutants, which made a 29% score
+    meaningless.
+    """
+    out = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef,
+                                 ast.AsyncFunctionDef)):
+            continue
+        body = getattr(node, "body", None)
+        if (body and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)):
+            out.add(id(body[0].value))
+    return out
+
+
+class _Mutator(ast.NodeTransformer):
+    """Applies exactly one mutation, chosen by index, and reports what it did.
+
+    One at a time is not a performance compromise, it is the point. Two
+    mutations in one run can mask each other, and a surviving pair tells you
+    nothing about which of them the tests missed.
+    """
+
+    def __init__(self, target_index, skip=None):
+        self.target = target_index
+        self.seen = -1
+        self.applied = None
+        self.skip = skip or set()
+
+    def _hit(self):
+        self.seen += 1
+        return self.seen == self.target
+
+    def visit_Compare(self, node):
+        self.generic_visit(node)
+        for i, op in enumerate(node.ops):
+            for new in COMPARE_SWAPS.get(type(op), []):
+                if self._hit():
+                    out = copy.deepcopy(node)
+                    out.ops[i] = new()
+                    self.applied = ("compare", _opname(op), _opname(new()),
+                                    node.lineno, node.col_offset)
+                    return out
+        return node
+
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        for new in BINOP_SWAPS.get(type(node.op), []):
+            if self._hit():
+                out = copy.deepcopy(node)
+                out.op = new()
+                self.applied = ("binop", _opname(node.op), _opname(new()),
+                                node.lineno, node.col_offset)
+                return out
+        return node
+
+    def visit_BoolOp(self, node):
+        self.generic_visit(node)
+        new = BOOLOP_SWAPS.get(type(node.op))
+        if new and self._hit():
+            out = copy.deepcopy(node)
+            out.op = new()
+            self.applied = ("boolop", _opname(node.op), _opname(new()),
+                            node.lineno, node.col_offset)
+            return out
+        return node
+
+    def visit_Constant(self, node):
+        if isinstance(node.value, bool):
+            if self._hit():
+                self.applied = ("constant", repr(node.value),
+                                repr(not node.value), node.lineno,
+                                node.col_offset)
+                return ast.copy_location(ast.Constant(value=not node.value), node)
+        elif isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            # Boundaries, not arbitrary numbers. A test that pins behaviour at a
+            # threshold catches these; one that samples the middle does not.
+            for new in (node.value + 1, node.value - 1, 0):
+                if new == node.value:
+                    continue
+                if self._hit():
+                    self.applied = ("constant", repr(node.value), repr(new),
+                                    node.lineno, node.col_offset)
+                    return ast.copy_location(ast.Constant(value=new), node)
+        elif (isinstance(node.value, str) and node.value
+              and id(node) not in self.skip):
+            if self._hit():
+                self.applied = ("constant", repr(node.value), "''",
+                                node.lineno, node.col_offset)
+                return ast.copy_location(ast.Constant(value=""), node)
+        return node
+
+    def visit_Return(self, node):
+        self.generic_visit(node)
+        if node.value is not None and not _is_none(node.value):
+            if self._hit():
+                self.applied = ("return", "the value", "None",
+                                node.lineno, node.col_offset)
+                return ast.copy_location(ast.Return(value=ast.Constant(None)), node)
+        return node
+
+
+def _opname(op) -> str:
+    return {
+        ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">=",
+        ast.Eq: "==", ast.NotEq: "!=", ast.Is: "is", ast.IsNot: "is not",
+        ast.In: "in", ast.NotIn: "not in", ast.Add: "+", ast.Sub: "-",
+        ast.Mult: "*", ast.Div: "/", ast.FloorDiv: "//", ast.Mod: "%",
+        ast.And: "and", ast.Or: "or",
+    }.get(type(op), type(op).__name__)
+
+
+def _is_none(node) -> bool:
+    return isinstance(node, ast.Constant) and node.value is None
+
+
+def count_sites(source: str) -> int:
+    """How many mutations this file offers."""
+    tree = ast.parse(source)
+    m = _Mutator(-1, skip=_docstring_nodes(tree))
+    m.visit(tree)
+    return m.seen + 1
+
+
+def generate(source: str, path: str = "<unknown>", limit: int | None = None):
+    """Every single-point mutant of this file, one at a time."""
+    tree = ast.parse(source)
+    total = count_sites(source)
+    out = []
+    for i in range(total if limit is None else min(total, limit)):
+        # Docstring ids are recomputed per copy, since deepcopy gives new objects.
+        work = copy.deepcopy(tree)
+        m = _Mutator(i, skip=_docstring_nodes(work))
+        mutated = m.visit(work)
+        if m.applied is None:
+            continue
+        kind, orig, new, line, col = m.applied
+        ast.fix_missing_locations(mutated)
+        try:
+            text = ast.unparse(mutated)
+        except Exception:
+            continue
+        out.append(Mutant(path=path, line=line, col=col, kind=kind,
+                          original=orig, mutated=new, source=text))
+    return out
