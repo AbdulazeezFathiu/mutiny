@@ -140,18 +140,56 @@ class LocalExecutor:
                     dirs.remove(d)
 
     def run_tests(self) -> Run:
+        """Run the suite in its own process group, and leave nothing behind.
+
+        `subprocess.run(timeout=...)` kills the process it started and nothing
+        below it, so a suite that spawns workers leaves them orphaned, and a
+        run that is killed from outside orphans the suite itself. One
+        `test_conformance.py` was found still running an hour after its parent
+        had gone, holding 600MB in a working copy that had already been deleted.
+
+        Starting a new session puts the suite and everything it spawns in one
+        process group, so the whole tree can be signalled at once.
+        """
         self.prepare()
         self._purge_bytecode()
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         t0 = time.perf_counter()
+        proc = subprocess.Popen(
+            self.target.test_command, cwd=self.copy, env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True)
         try:
-            p = subprocess.run(self.target.test_command, cwd=self.copy,
-                               capture_output=True, text=True, env=env,
-                               timeout=self.target.timeout)
+            out, err = proc.communicate(timeout=self.target.timeout)
         except subprocess.TimeoutExpired:
-            return Run(False, time.perf_counter() - t0, -1, timed_out=True)
-        return Run(p.returncode == 0, time.perf_counter() - t0, p.returncode,
-                   p.stdout[-4000:], p.stderr[-4000:])
+            self._kill_tree(proc)
+            try:
+                out, err = proc.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                out, err = "", ""
+            return Run(False, time.perf_counter() - t0, -1,
+                       out[-4000:], err[-4000:], timed_out=True)
+        return Run(proc.returncode == 0, time.perf_counter() - t0,
+                   proc.returncode, out[-4000:], err[-4000:])
+
+    @staticmethod
+    def _kill_tree(proc) -> None:
+        """Signal the whole group, then insist.
+
+        TERM first so a suite gets the chance to tidy up, KILL shortly after
+        because a hung suite is exactly the case that will ignore TERM.
+        """
+        import signal
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(os.getpgid(proc.pid), sig)
+            except (ProcessLookupError, PermissionError):
+                return
+            try:
+                proc.wait(timeout=5)
+                return
+            except subprocess.TimeoutExpired:
+                continue
 
     def with_mutant(self, rel_path: str, source: str) -> Run:
         """Apply one mutant, run, and put the file back."""

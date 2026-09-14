@@ -905,6 +905,54 @@ def test_a_budget_is_honoured():
     print("PASS a capped run stops at the cap")
 
 
+def test_a_hung_suite_and_everything_it_spawned_are_reaped():
+    """A timeout must leave nothing running.
+
+    `subprocess.run(timeout=...)` kills the process it started and nothing below
+    it, so a suite that spawns workers leaves them orphaned, and a run killed
+    from outside orphans the suite itself. That is not hypothetical: a
+    test_conformance.py was found still running an hour after its parent had
+    gone, holding 600MB inside a working copy that had already been deleted.
+
+    Across thousands of mutants, a few percent hanging is enough to exhaust a
+    machine, which then kills the run, which orphans more.
+    """
+    import subprocess as sp
+
+    def sleepers():
+        out = sp.run(["bash", "-c", 'pgrep -f "mutiny-orphan-probe" | wc -l'],
+                     capture_output=True, text=True).stdout.strip()
+        return int(out or 0)
+
+    d = tempfile.mkdtemp(prefix="mutiny-unit-")
+    os.makedirs(os.path.join(d, "tests"))
+    open(os.path.join(d, "m.py"), "w").write("VALUE = 1\n")
+    # The suite spawns a child and then hangs. The child is what the old
+    # implementation left behind.
+    open(os.path.join(d, "tests", "t.py"), "w").write(textwrap.dedent("""
+        import subprocess, sys, time
+        subprocess.Popen([sys.executable, '-c',
+            'import time  # mutiny-orphan-probe\\ntime.sleep(600)'])
+        time.sleep(600)
+    """))
+
+    before = sleepers()
+    ex = LocalExecutor(Target(root=d, test_command=["python3", "tests/t.py"],
+                              timeout=4))
+    ex.prepare()
+    t0 = time.time()
+    run = ex.run_tests()
+    elapsed = time.time() - t0
+    ex.cleanup()
+
+    assert run.timed_out, "a suite that never returns must be reported as timed out"
+    assert elapsed < 20, f"the timeout was not enforced promptly: {elapsed:.1f}s"
+    time.sleep(1)
+    after = sleepers()
+    assert after <= before, f"{after - before} process(es) were orphaned"
+    print(f"PASS a hung suite is reaped in {elapsed:.1f}s with nothing left running")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:
