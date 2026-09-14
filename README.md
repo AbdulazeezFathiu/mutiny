@@ -87,17 +87,63 @@ A genuinely fresh, disposable environment per mutant is therefore not an
 optimisation, it is the correctness requirement. That is what Token Factory
 Sandboxes are, and the executor interface here is the same either way.
 
+## Findings are confirmed before they are reported
+
+Every apparent survivor is re-run before it is published. Survivors are the
+findings and there are far fewer of them than kills, so confirming only
+survivors costs little.
+
+It matters because a flaky suite manufactures findings. A test that fails for
+its own reasons on one run and not the next reports mutants as caught or missed
+at random. A mutant that survives once and is killed on a re-run is not a
+finding, it is evidence the suite is not deterministic, and that is reported
+separately and more loudly, because it is the bigger problem.
+
+This caught a real one. Aloud's planning suite wrote its test film to a fixed
+path in `/tmp`, so eight mutants running in parallel raced on the same file. The
+symptom was one mutant in ninety-six changing its verdict between runs. Aloud's
+fixture is now per-process.
+
+## What it cannot tell you: equivalent mutants
+
+Some mutations change the code without changing its behaviour, and no test can
+kill them because there is nothing to catch.
+
+A real example from Aloud. The safety check reads
+`s - tolerance <= c.start`. Mutating `<=` to `<` survives every test, and
+always will: with a non-zero tolerance the two sides can never be equal, so the
+two operators cannot disagree. It looks like a gap in the tests and is not one.
+
+This is a known limit of mutation testing rather than a defect here, but it
+means the score is a floor and not a grade. Read the findings, do not chase the
+number.
+
 ## Correctness
 
 `tests/test_correctness.py` computes ground truth the slow, unimpeachable way,
 one fresh copy per mutant, and requires 1, 2, 4 and 8 workers to agree with it
 exactly. Both bugs above are pinned there.
 
+## It also found a real bug, not just missing tests
+
+Pointed at Aloud's timed-track module, it showed that three quarters of
+`schedule()` had no test: only one of its three alignments was exercised.
+Writing the missing test found that `align="centre"` returned an end three
+seconds past a two second gap when handed a cue too long to fit. That is the
+exact overrun the entire project exists to prevent.
+
+It was unreachable in practice, because the pipeline only ever asks for cues
+that already fit. Which is precisely why nothing caught it. A safety property
+that holds only because of how one caller happens to behave is not a safety
+property.
+
+Mutation score on that module: **44% to 63%**, one real bug, no false findings.
+
 ## Status
 
-The engine, the executor and the reporting are built and tested. Semantic
-mutants from Nemotron, the sandbox executor, and the test-writing repair step
-need a Nebius account.
+The engine, the executor, confirmation and the reporting are built and tested.
+Semantic mutants from Nemotron, the sandbox executor, and the test-writing
+repair step need a Nebius account.
 
 ## Built for
 Nebius x NVIDIA Global AI Hackathon 2026, Coding and Agentic Engineering track.

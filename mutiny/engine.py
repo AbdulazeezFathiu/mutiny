@@ -29,6 +29,7 @@ class Report:
     verdicts: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
     seconds: float = 0.0
+    flaky: list = field(default_factory=list)   # mutants whose verdict moved
 
     @property
     def killed(self):
@@ -77,12 +78,34 @@ class Report:
         if self.survived:
             lines.append(f"  {self.theatre * 100:.0f}% were not. Those are "
                          "changes you could ship today with a green suite.")
+        if self.flaky:
+            lines += [
+                "",
+                f"  {len(self.flaky)} mutant(s) gave a different answer when run "
+                "again, so",
+                "  this suite is not deterministic. Those are not reported as "
+                "findings.",
+                "  A suite that changes its mind is a bug worth more than "
+                "anything below.",
+            ]
         return "\n".join(lines)
 
 
 def run(target: Target, *, limit_per_file: int | None = None,
         max_mutants: int | None = None, workers: int = 4,
-        executor_factory=None, progress=None) -> Report:
+        executor_factory=None, progress=None, confirm: int = 1) -> Report:
+    """`confirm` re-runs each apparent survivor that many extra times.
+
+    Survivors are the findings, and there are far fewer of them than kills, so
+    confirming only survivors costs little. It matters because a flaky suite
+    manufactures survivors: a test that fails for its own reasons on one run and
+    not the next will report a mutant as caught or missed at random, and a tool
+    that publishes those has done worse than nothing.
+
+    A mutant that survives once and is killed on a re-run is not a finding. It
+    is evidence that the suite is not deterministic, which is reported
+    separately and more loudly, because it is the bigger problem.
+    """
     t0 = time.perf_counter()
     make = executor_factory or (lambda: LocalExecutor(target))
 
@@ -157,6 +180,40 @@ def run(target: Target, *, limit_per_file: int | None = None,
     finally:
         for ex in pool:
             ex.cleanup()
+
+    # Confirm the findings before publishing them.
+    if confirm > 0 and report.survived:
+        survivors = list(report.survived)
+        pool2 = [make() for _ in range(min(len(pool), len(survivors)))] or [make()]
+        for ex in pool2:
+            ex.prepare()
+        avail2 = queue.Queue()
+        for ex in pool2:
+            avail2.put(ex)
+
+        def recheck(verdict):
+            outcomes = set()
+            for _ in range(confirm):
+                ex = avail2.get()
+                try:
+                    r = ex.with_mutant(verdict.mutant.path, verdict.mutant.source)
+                finally:
+                    avail2.put(ex)
+                outcomes.add(judge(r)[0])
+            return verdict, outcomes
+
+        try:
+            with cf.ThreadPoolExecutor(max_workers=len(pool2)) as tp:
+                for fut in cf.as_completed([tp.submit(recheck, v) for v in survivors]):
+                    verdict, outcomes = fut.result()
+                    if outcomes != {"survived"}:
+                        verdict.outcome = "flaky"
+                        verdict.detail = ("the suite gave a different answer on a "
+                                          f"re-run: {sorted(outcomes | {'survived'})}")
+                        report.flaky.append(verdict)
+        finally:
+            for ex in pool2:
+                ex.cleanup()
 
     report.seconds = time.perf_counter() - t0
     return report
