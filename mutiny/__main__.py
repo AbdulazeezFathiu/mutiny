@@ -17,6 +17,8 @@ def main(argv=None):
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max", type=int, default=None, dest="max_mutants")
     ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--html", metavar="PATH",
+                    help="also write a self-contained HTML report")
     a = ap.parse_args(argv)
 
     t = Target(root=os.path.abspath(a.repo),
@@ -44,6 +46,11 @@ def main(argv=None):
             print()
     for path, why in r.skipped:
         print(f"  skipped {path}: {why}")
+
+    if a.html:
+        from .report import render
+        render(r, t, a.html)
+        print(f"\nwrote {a.html}")
     return 0
 
 
