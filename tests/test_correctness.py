@@ -27,6 +27,7 @@ import textwrap
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mutiny import engine
+from mutiny.container import ContainerExecutor, docker_available
 from mutiny.execute import LocalExecutor, Target, judge
 from mutiny.mutate import generate
 
@@ -72,6 +73,9 @@ def ground_truth():
 
 
 TRUTH = ground_truth()
+# Asked once. `docker info` takes seconds against a daemon that is starting, and
+# asking per test turned a cheap skip into a slow one.
+DOCKER = docker_available()
 
 
 def test_the_weak_suite_really_does_miss_things():
@@ -98,6 +102,77 @@ def test_every_worker_count_agrees_with_ground_truth():
                 f"workers={workers} attempt={attempt} disagreed with ground "
                 f"truth on {len(wrong)}: {wrong}")
     print("PASS 1, 2, 4 and 8 workers all agree with ground truth, twice each")
+
+
+def test_the_container_executor_agrees_with_ground_truth():
+    """The sandbox path has to earn the same trust the local one did.
+
+    A second executor is a second chance to get verdicts wrong, and an executor
+    that is merely plausible is worthless: the whole reason for running mutants
+    in containers is that a reused working directory silently corrupted verdicts
+    twice. So the container executor is held to the same ground truth as the
+    local one, computed the slow way with a fresh copy per mutant, and 1 and 2
+    workers must both reproduce it exactly.
+
+    Skipped rather than failed without Docker. This tool has to run on a laptop
+    with no daemon, and a suite that goes red for the absence of something
+    optional teaches people to ignore it.
+    """
+    if not DOCKER:
+        print("SKIP no Docker daemon, container executor not exercised")
+        return
+    cost = ContainerExecutor.measure_overhead()
+    for workers in (1, 2):
+        t = build()
+        r = engine.run(t, workers=workers,
+                       executor_factory=lambda t=t: ContainerExecutor(t))
+        got = {v.mutant.id: v.outcome for v in r.verdicts}
+        wrong = {k: (TRUTH[k], got.get(k)) for k in TRUTH if got.get(k) != TRUTH[k]}
+        assert not wrong, (
+            f"the container executor disagreed with ground truth on "
+            f"{len(wrong)} of {len(TRUTH)} at workers={workers}: {wrong}")
+        assert not r.flaky, f"a container run reported flaky verdicts: {r.flaky}"
+    # Said out loud, because isolation is bought not given. This is the floor
+    # every mutant pays before its suite has run a line.
+    print(f"PASS the container executor reproduces ground truth at 1 and 2 "
+          f"workers, at {cost:.2f}s of container per mutant")
+
+
+def test_a_container_starts_from_the_source_not_the_last_mutant():
+    """The claim that makes containers worth their cost, tested directly.
+
+    Both local executor bugs were the same shape: a mutant ran against state
+    left behind by the one before it. Here the same file is mutated twice in a
+    row through one executor, and the second run has to see the second mutant
+    and nothing of the first. If a container ever inherited the previous one's
+    filesystem, this is where it would show.
+    """
+    if not DOCKER:
+        print("SKIP no Docker daemon")
+        return
+    t = build()
+    ex = ContainerExecutor(t)
+    try:
+        ex.prepare()
+        # The marker is printed at import rather than returned, because a
+        # traceback echoes the source line that failed and not the value it
+        # produced, so a returned marker never reaches the output at all.
+        def tagged(tag):
+            return (SOURCE.replace("'pass'", f"'{tag}'")
+                    + f"\nprint('MUTANT-{tag}')\n")
+
+        first = ex.with_mutant("grade.py", tagged("FIRST"))
+        second = ex.with_mutant("grade.py", tagged("SECOND"))
+        blob = second.stdout + second.stderr
+        assert not first.passed and not second.passed
+        assert "MUTANT-SECOND" in blob, blob[-400:]
+        assert "MUTANT-FIRST" not in blob, blob[-400:]
+        # And the repo itself is untouched: nothing was ever written on the host.
+        assert "'pass'" in open(os.path.join(t.root, "grade.py")).read()
+    finally:
+        ex.cleanup()
+    print("PASS each container starts from the image, carrying nothing from the "
+          "mutant before it")
 
 
 def test_a_failing_suite_is_refused():

@@ -1,11 +1,20 @@
-"""mutiny <repo> --test "<command>" [--only path] [--workers N] [--max N]"""
+"""mutiny <repo> --test "<command>" [--only path] [--workers N] [--max N]
+
+Two flags change what this is rather than how fast it runs.
+
+`--docker` puts every mutant in its own container, which is the only way to be
+certain a verdict belongs to the mutant it is filed under. `--semantic` asks a
+model for the plausible wrong implementation rather than a flipped operator,
+which is the half an AST cannot reach. Both are off by default, because the tool
+has to work on a laptop with no daemon and no key.
+"""
 import argparse
 import os
 import shlex
 import sys
 
 from .execute import Target
-from . import engine
+from . import container, engine, semantic
 
 
 def main(argv=None):
@@ -19,6 +28,20 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=120.0)
     ap.add_argument("--html", metavar="PATH",
                     help="also write a self-contained HTML report")
+    ap.add_argument("--docker", action="store_true",
+                    help="run each mutant in its own container, so no mutant "
+                         "can inherit anything from the one before it")
+    ap.add_argument("--image", default=container.DEFAULT_IMAGE,
+                    help="base image the mutants run in")
+    ap.add_argument("--network", default="none",
+                    help="container network. 'none' by default: a suite that "
+                         "reaches the internet turns one flaky call into a "
+                         "fabricated finding")
+    ap.add_argument("--semantic", action="store_true",
+                    help="also ask a model for plausible wrong implementations "
+                         "(needs MUTINY_LLM_API_KEY)")
+    ap.add_argument("--semantic-per-function", type=int, default=2,
+                    dest="per_function")
     a = ap.parse_args(argv)
 
     t = Target(root=os.path.abspath(a.repo),
@@ -31,7 +54,31 @@ def main(argv=None):
         sys.stderr.write(f"\r  {done}/{total} mutants ({pct}%)")
         sys.stderr.flush()
 
-    r = engine.run(t, workers=a.workers, max_mutants=a.max_mutants, progress=tick)
+    factory = None
+    if a.docker:
+        if not container.docker_available():
+            # Refused rather than quietly falling back to the local executor.
+            # Asking for isolation and silently not getting it is how a verdict
+            # ends up trusted more than it deserves.
+            sys.stderr.write("no Docker daemon: start it, or drop --docker to "
+                             "run in local working copies\n")
+            return 2
+        factory = lambda: container.ContainerExecutor(
+            t, image=a.image, network=a.network)
+
+    proposer = None
+    if a.semantic:
+        m = semantic.from_env()
+        if m is None:
+            sys.stderr.write("--semantic needs MUTINY_LLM_API_KEY, and "
+                             "MUTINY_LLM_BASE_URL for anything but Nebius. "
+                             "Running the operator mutants alone.\n")
+        else:
+            sys.stderr.write(f"semantic mutants from {m.model}\n")
+            proposer = semantic.hook(m, per_function=a.per_function)
+
+    r = engine.run(t, workers=a.workers, max_mutants=a.max_mutants,
+                   executor_factory=factory, semantic=proposer, progress=tick)
     sys.stderr.write("\r" + " " * 40 + "\r")
 
     print(r.summary())

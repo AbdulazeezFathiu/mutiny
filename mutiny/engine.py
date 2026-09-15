@@ -22,6 +22,18 @@ from .execute import LocalExecutor, Target, Verdict, judge
 from .mutate import generate, is_data_module
 
 
+def _note(report, rel):
+    """Somewhere for a proposer to record what it threw away.
+
+    Discards are not noise. A model that returns prose for half a file, or the
+    same rewrite three times, produces a smaller run, and a smaller run that
+    does not say so looks like a cleaner one.
+    """
+    def note(where, why):
+        report.skipped.append((where or rel, why))
+    return note
+
+
 @dataclass
 class Report:
     target: str
@@ -93,7 +105,8 @@ class Report:
 
 def run(target: Target, *, limit_per_file: int | None = None,
         max_mutants: int | None = None, workers: int = 4,
-        executor_factory=None, progress=None, confirm: int = 1) -> Report:
+        executor_factory=None, progress=None, confirm: int = 1,
+        semantic=None) -> Report:
     """`confirm` re-runs each apparent survivor that many extra times.
 
     Survivors are the findings, and there are far fewer of them than kills, so
@@ -139,6 +152,20 @@ def run(target: Target, *, limit_per_file: int | None = None,
             report.skipped.append((rel, f"could not parse: {e}"))
             continue
         mutants.extend(found)
+        if semantic is not None:
+            # A model proposes, this pipeline disposes. Semantic mutants arrive
+            # in the same shape as the AST ones and are executed, judged,
+            # confirmed and reported by the same code, which is the only reason
+            # a model is allowed anywhere near a verdict.
+            try:
+                mutants.extend(semantic(src, rel, _note(report, rel)))
+            except Exception as e:
+                # A proposer that throws must not take the run with it. The AST
+                # mutants are the floor and they are still worth reporting, but
+                # the absence is recorded: a run that quietly lost its semantic
+                # half reports a better score than the suite earned.
+                report.skipped.append(
+                    (rel, f"semantic mutants failed: {type(e).__name__}: {e}"))
     if max_mutants:
         mutants = mutants[:max_mutants]
 
