@@ -557,6 +557,123 @@ def test_the_flag_without_a_key_is_refused_out_loud_and_the_run_continues():
     print("PASS --semantic without a key says so and runs the operator mutants")
 
 
+def _cli(args, env=None):
+    """Run the CLI with a scratch environment, and hand back what it said."""
+    import contextlib
+    import io
+
+    watched = ("MUTINY_LLM_API_KEY", "MUTINY_LLM_BASE_URL",
+               "MUTINY_LLM_MODEL", "DOCKER_HOST")
+    keep = {k: os.environ.get(k) for k in watched}
+    for k in watched:
+        os.environ.pop(k, None)
+    os.environ.update(env or {})
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(args)
+    finally:
+        for k, v in keep.items():
+            os.environ.pop(k, None) if v is None else os.environ.update({k: v})
+    return code, out.getvalue(), err.getvalue()
+
+
+def _repo_and_script():
+    t = repo("def big(n):\n    return n > 10\n",
+             "import sys, os\n"
+             "sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n"
+             "from m import big\n"
+             "assert big(11)\n")
+    script({"mutants": [{"why": "off by one at the boundary",
+                         "code": "def big(n):\n    return n >= 10\n"}]})
+    return t
+
+
+def test_a_configured_key_is_used_without_being_asked():
+    """The model half is what makes this more than an operator swapper, and it
+    used to wait behind a flag. Somebody with a key configured, running the
+    command in the README, got the lesser tool and a score that read as though
+    it covered both halves."""
+    t = _repo_and_script()
+    code, out, err = _cli([t.root, "--test", "python3 tests/t.py",
+                           "--workers", "1", "--only", "m.py", "--no-docker"],
+                          env={"MUTINY_LLM_API_KEY": "cli-key",
+                               "MUTINY_LLM_BASE_URL": BASE,
+                               "MUTINY_LLM_MODEL": "stub-nemotron"})
+    assert code == 0, code
+    assert STATE["calls"] == 1, "a configured key was ignored"
+    assert "stub-nemotron" in err, err
+    assert "off by one at the boundary" in out, out
+    print("PASS a configured key is used without --semantic being typed")
+
+
+def test_no_semantic_declines_a_key_that_is_there():
+    """The opt-out has to be real. A laptop run that must not spend money or
+    leave the machine is a legitimate thing to ask for."""
+    t = _repo_and_script()
+    before = STATE["calls"]
+    code, out, err = _cli([t.root, "--test", "python3 tests/t.py",
+                           "--workers", "1", "--only", "m.py",
+                           "--no-docker", "--no-semantic"],
+                          env={"MUTINY_LLM_API_KEY": "cli-key",
+                               "MUTINY_LLM_BASE_URL": BASE,
+                               "MUTINY_LLM_MODEL": "stub-nemotron"})
+    assert code == 0, code
+    assert STATE["calls"] == before, "--no-semantic still called the model"
+    assert "runnable mutants" in out, out
+    print("PASS --no-semantic declines a key that is present")
+
+
+def test_every_run_says_where_the_mutants_executed():
+    """Containers and local working copies do not produce equally trustworthy
+    verdicts, and the difference is invisible in the score. A run that does not
+    say which one it got invites the number to be trusted more than it earned."""
+    t = _repo_and_script()
+    code, out, err = _cli([t.root, "--test", "python3 tests/t.py",
+                           "--workers", "1", "--only", "m.py",
+                           "--no-semantic"])
+    assert code == 0, code
+    assert "containers:" in err, err
+    print(f"PASS every run says where it executed: {err.strip().splitlines()[0]!r}")
+
+
+def test_a_remote_daemon_asked_for_is_never_quietly_swapped_for_the_laptop():
+    """This is the one that matters for running on rented infrastructure.
+
+    Somebody points this at a machine they are paying for, the connection is
+    refused, and the mutants run on the laptop instead. The score comes back,
+    nothing says anything, and the thousand-mutant run they were billed for
+    never happened. Asking for isolation and silently not getting it is the
+    failure this whole executor exists to prevent."""
+    t = _repo_and_script()
+    code, out, err = _cli([t.root, "--test", "python3 tests/t.py",
+                           "--workers", "1", "--only", "m.py", "--no-semantic",
+                           "--docker", "--docker-host",
+                           "tcp://unreachable.invalid:2375"])
+    assert code == 2, f"it fell back instead of refusing (exit {code})"
+    assert "unreachable.invalid" in err, err
+    assert "runnable mutants" not in out, "it ran anyway"
+    print("PASS a remote daemon that is not there is refused, not swapped out")
+
+
+def test_the_remote_host_reaches_the_docker_calls():
+    """`--docker-host` is worth nothing if it does not reach the subprocesses,
+    and it would look identical from the outside: a local run, reported as
+    though it had happened on the rented machine."""
+    from mutiny import container
+
+    keep = os.environ.pop("DOCKER_HOST", None)
+    try:
+        os.environ["DOCKER_HOST"] = "tcp://unreachable.invalid:2375"
+        assert container.docker_available() is False, \
+            "an unreachable host reported a daemon"
+    finally:
+        os.environ.pop("DOCKER_HOST", None)
+        if keep is not None:
+            os.environ["DOCKER_HOST"] = keep
+    print("PASS the remote host reaches the docker calls")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:

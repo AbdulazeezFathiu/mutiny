@@ -17,6 +17,44 @@ Two things separate this from classic mutation testing:
 - **Scale.** Thousands of isolated builds in parallel, which is what sandbox infrastructure
   exists for.
 
+## What it runs on
+
+Both halves that make this more than an operator swapper are on by default, and
+neither is a flag anybody has to remember.
+
+```bash
+export MUTINY_LLM_API_KEY=...          # Nebius Token Factory
+export DOCKER_HOST=ssh://you@<box>     # a Nebius AI Cloud instance
+
+python3 -m mutiny <repo> --test "python3 -m pytest -q" --workers 8
+```
+
+**Nemotron proposes the mutants an AST cannot reach.** Operator swaps give you
+`<` for `<=`. They do not give you the plausible wrong implementation a tired
+engineer would actually write, and that is the thing your tests most need to be
+able to catch. `nvidia/Llama-3_3-Nemotron-Super-49B-v1` on Token Factory is the
+default model and the default endpoint. The model is a proposer and nothing
+more: everything it returns is parsed, checked against the original, and
+discarded if it is markdown, prose, unparseable, or identical to the source it
+was asked to break.
+
+**The mutants execute somewhere disposable, which is the actual argument.**
+Reusing a working copy produced verdicts that were wrong in *both* directions,
+mutants reported killed that nothing catches and mutants reported survived that
+every run catches, because Python decides a cached `.pyc` is still good from
+size and mtime and a mutation frequently changes neither. For a tool whose
+entire claim is that your tests are lying to you, inventing findings is the one
+unrecoverable bug. A container removes the class of bug instead of defending
+against it: the filesystem is created when the container starts and destroyed
+when it exits, so there is no previous mutant to inherit from. The isolation is
+the product and the parallelism is the point, and a thousand disposable
+filesystems is a rented machine's job. `--docker-host` puts them on one.
+
+Every run says on stderr which of the two it got, because the difference is
+invisible in the score and the failure worth preventing is believing you ran
+the careful version when you did not. `--no-semantic` and `--no-docker` opt out,
+so it still works on a laptop with no key and no daemon.
+
 ## Run it
 
 ```bash
@@ -29,6 +67,11 @@ python3 tests/test_endpoint.py     # the model path on its bad days
 python3 tests/test_sandbox.py      # the container path, with no daemon
 python3 tests/test_report.py       # the page
 ```
+
+129 tests. The Token Factory client and the container executor are both driven
+end to end by local stand-ins, so the two halves that need an account are
+tested without one. That is how the five defects below were found before a
+single credit was spent.
 
 Pointed at itself, which is the only honest way to ship this:
 
