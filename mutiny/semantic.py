@@ -33,13 +33,23 @@ reason is handed to the caller rather than swallowed, because a report that
 silently drops half its mutants is telling you your tests are better than they
 are.
 
+Failure is also bounded. A rate limit is retried, because one call per function
+as fast as files can be read is exactly the traffic that earns one and losing a
+whole repo's semantic mutants to a queue a second long would be absurd. A
+rejected key or a URL nobody is listening at is not retried and, after a few of
+them in a row, is not asked again at all: rediscovering the same dead endpoint
+once per function is how a run spends five hours to produce the same report it
+would have produced in one.
+
 Configuration is environment only, and the default model is Nemotron on Nebius
 Token Factory, which is where this is meant to run.
 """
 import ast
+import http.client
 import json
 import os
 import textwrap
+import time
 import urllib.error
 import urllib.request
 
@@ -149,10 +159,31 @@ def _splice(source: str, node, replacement: str) -> str:
 
 
 class SemanticMutator:
-    """One call per function, against any OpenAI-compatible chat endpoint."""
+    """One call per function, against any OpenAI-compatible chat endpoint.
+
+    Three things here exist because of how this fails in the real world rather
+    than how it works when it works.
+
+    `retries` applies only to the two answers that mean "come back in a moment",
+    429 and 5xx. A refused connection is a wrong base URL and a timeout is a
+    model too slow for the budget, and retrying either buys nothing while
+    spending the run's time once per function in the repo.
+
+    `give_up_after` is the other half of the same thought. The mutator is bound
+    once per run, so a rejected key or an endpoint that is not there would
+    otherwise be rediscovered once per function: a repo with two hundred
+    functions and a ninety second timeout waits five hours to learn the same
+    thing two hundred times. After this many transport failures in a row it
+    stops asking, and says why.
+
+    `sleep` is injectable so a test can prove the backoff honours `Retry-After`
+    without waiting out a real one.
+    """
 
     def __init__(self, base_url: str, api_key: str, model: str = DEFAULT_MODEL,
-                 timeout: float = 90.0, temperature: float = 0.8):
+                 timeout: float = 90.0, temperature: float = 0.8,
+                 retries: int = 2, give_up_after: int = 3,
+                 max_backoff: float = 20.0, sleep=time.sleep):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
@@ -162,9 +193,90 @@ class SemanticMutator:
         # rewrites, and near-identical mutants cost three suite runs to learn
         # one thing.
         self.temperature = temperature
+        self.retries = retries
+        self.give_up_after = give_up_after
+        self.max_backoff = max_backoff
+        self.sleep = sleep
+        self._consecutive = 0
+        self._dead = None
+
+    @property
+    def unavailable(self) -> str | None:
+        """Why this mutator has stopped asking, or None while it is still
+        worth asking. The caller uses it to abandon a file's remaining
+        functions in one note instead of one note each."""
+        return self._dead
+
+    def _fail(self, reason: str):
+        """Record a transport failure and raise it.
+
+        Counted, because the interesting question is not whether one call
+        failed but whether the endpoint is there at all. A success resets the
+        count, so an endpoint that is merely busy never trips the breaker.
+        """
+        self._consecutive += 1
+        if self._consecutive >= self.give_up_after and self._dead is None:
+            self._dead = reason
+        raise ModelUnavailable(reason)
+
+    def _post(self, payload: dict) -> dict:
+        """One request, with backoff on the answers that invite one."""
+        req = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": f"Bearer {self.api_key}",
+                     "Content-Type": "application/json"},
+            method="POST")
+        wait = 1.0
+        for attempt in range(max(0, self.retries) + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                    body = json.loads(r.read().decode("utf-8"))
+                self._consecutive = 0
+                return body
+            except urllib.error.HTTPError as e:
+                # 429 is not an error in the sense the rest of this file means
+                # it. It is the endpoint asking to be asked again, and a
+                # mutation run is exactly the shape of traffic that earns one:
+                # one call per function, as fast as the files can be read.
+                # Treating it as "the model is down" would throw away every
+                # semantic mutant in a repo over a queue that was a second long.
+                retryable = e.code == 429 or e.code >= 500
+                if retryable and attempt < self.retries:
+                    self.sleep(self._backoff(e.headers, wait))
+                    wait *= 2
+                    continue
+                self._fail(f"HTTP {e.code} {e.reason}"
+                           + (", rate limited and still rate limited after "
+                              f"{self.retries} retries" if e.code == 429 else ""))
+            except (urllib.error.URLError, OSError, http.client.HTTPException,
+                    ValueError) as e:
+                # `HTTPException` covers a body that stops halfway, which is
+                # what a dropped connection mid-answer looks like and which
+                # used to escape this file entirely.
+                self._fail(f"{type(e).__name__}: {e}")
+        raise AssertionError("unreachable")            # pragma: no cover
+
+    def _backoff(self, headers, fallback: float) -> float:
+        """How long to wait, preferring what the endpoint asked for.
+
+        Capped, because `Retry-After` can legitimately be minutes and a
+        mutation run would rather have no semantic mutants for one function
+        than stall every remaining file behind one queue.
+        """
+        raw = headers.get("Retry-After") if headers else None
+        try:
+            asked = float(raw)
+        except (TypeError, ValueError):
+            asked = fallback
+        return max(0.0, min(asked, self.max_backoff))
 
     def propose(self, code: str, path: str, count: int) -> list:
         """Ask for `count` wrong versions. Returns [{"why", "code"}, ...]."""
+        if self._dead is not None:
+            raise ModelUnavailable(
+                f"not asking again this run, the endpoint failed "
+                f"{self.give_up_after} times in a row ({self._dead})")
         payload = {
             "model": self.model,
             "temperature": self.temperature,
@@ -176,23 +288,23 @@ class SemanticMutator:
                  f"function.\n\n{code}"},
             ],
         }
-        req = urllib.request.Request(
-            f"{self.base_url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Authorization": f"Bearer {self.api_key}",
-                     "Content-Type": "application/json"},
-            method="POST")
+        body = self._post(payload)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                body = json.loads(r.read().decode("utf-8"))
-        except (urllib.error.URLError, OSError, ValueError, TimeoutError) as e:
-            raise ModelUnavailable(f"{type(e).__name__}: {e}") from e
-        try:
-            content = body["choices"][0]["message"]["content"]
+            message = body["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:
-            raise ModelUnavailable(f"answer was not in the protocol: {e}") from e
+            self._fail(f"answer was not in the protocol: {e}")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            # A refusal comes back as an empty string, and a reasoning model
+            # that spends its whole budget thinking comes back with `content`
+            # null and the thinking somewhere else. Both used to reach `.strip()`
+            # on None and take the file's semantic mutants out of the run with
+            # an AttributeError nothing catches.
+            raise ModelUnavailable(
+                "the answer carried no content, which is a refusal or a reply "
+                "that was all reasoning and no answer")
         try:
-            data = json.loads(_strip_fence(content))
+            data = _extract_json(content)
         except ValueError as e:
             # JSON mode is requested, and not every endpoint honours it. This is
             # not a crash: a model that answers in prose has simply produced no
@@ -211,6 +323,42 @@ def _strip_fence(text: str) -> str:
         if t.rstrip().endswith("```"):
             t = t.rstrip()[:-3]
     return t
+
+
+def _extract_json(content: str) -> dict:
+    """The object the model meant, allowing for how models actually answer.
+
+    JSON mode is asked for and Nebius honours it, but the default model here is
+    a reasoning model: left to itself it writes its thinking first, in a
+    `<think>` block, and the object after it. Parsing the whole string then
+    fails on the first `<` and every semantic mutant in the file is lost to
+    punctuation that was never part of the answer.
+
+    This is extraction and not repair. Nothing is invented and nothing is
+    patched up: if there is no object in there the caller is told so, and the
+    file goes through on its AST mutants.
+    """
+    t = _strip_fence(content)
+    if t.startswith("<think>"):
+        t = t.split("</think>", 1)[-1].strip() if "</think>" in t else t
+    try:
+        return json.loads(t)
+    except ValueError:
+        pass
+    # Scanned rather than sliced from the first brace to the last. Thinking
+    # that mentions a brace, or a trailing word after the object, defeats a
+    # slice, and both are ordinary things for a model to write.
+    dec = json.JSONDecoder()
+    for i, ch in enumerate(t):
+        if ch != "{":
+            continue
+        try:
+            obj, _ = dec.raw_decode(t[i:])
+        except ValueError:
+            continue
+        if isinstance(obj, dict):
+            return obj
+    raise ValueError("no JSON object anywhere in the answer")
 
 
 def from_env() -> SemanticMutator | None:
@@ -270,6 +418,14 @@ def generate_semantic(source: str, path: str = "<unknown>", *, mutator=None,
             # policy: one function short, loudly, rather than a fabricated
             # mutant or an aborted run.
             note(f"{path}:{node.lineno}", f"{node.name}: no semantic mutants ({e})")
+            if getattr(mutator, "unavailable", None):
+                # The endpoint has failed enough times in a row that the rest of
+                # this file would be the same wait for the same answer. Said
+                # once and abandoned, rather than repeated per function until
+                # the timeout budget is spent on a URL nobody is listening at.
+                note(path, "the rest of this file was not offered to the model, "
+                           f"because {mutator.unavailable}")
+                break
             continue
 
         kept = 0

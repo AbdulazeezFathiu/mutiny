@@ -221,6 +221,16 @@ class _Mutator(ast.NodeTransformer):
         return node
 
     def visit_Constant(self, node):
+        if id(node) in self.skip:
+            # Asked once, for every kind of constant. The check used to sit on
+            # the string branch alone, so a docstring was safe and `Literal[10]`
+            # was not: every number and every boolean inside an annotation was
+            # mutated, and an annotation is not executed, so each one survived
+            # every suite ever written. `Annotated[int, Gt(0)]` and
+            # `Literal[0, 1]` are ordinary in any codebase that validates its
+            # inputs, and each one was a finding that no test could ever kill,
+            # sitting in the report beside the findings that matter.
+            return node
         if isinstance(node.value, bool):
             if self._hit():
                 self.applied = ("constant", repr(node.value),
@@ -242,8 +252,7 @@ class _Mutator(ast.NodeTransformer):
                     self.applied = ("constant", repr(node.value), repr(new),
                                     node.lineno, node.col_offset)
                     return ast.copy_location(ast.Constant(value=new), node)
-        elif (isinstance(node.value, str) and node.value
-              and id(node) not in self.skip):
+        elif isinstance(node.value, str) and node.value:
             if self._hit():
                 self.applied = ("constant", repr(node.value), "''",
                                 node.lineno, node.col_offset)

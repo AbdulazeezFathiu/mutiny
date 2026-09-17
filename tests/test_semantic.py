@@ -109,7 +109,7 @@ def configure(**over):
 
 
 def mut(**kw):
-    return SemanticMutator(base_url=BASE, api_key="test-key",
+    return SemanticMutator(base_url=kw.pop("base_url", BASE), api_key="test-key",
                            model=kw.pop("model", "stub-nemotron"), **kw)
 
 
@@ -403,6 +403,129 @@ def test_a_proposer_that_throws_does_not_take_the_run_with_it():
     assert any("the proposer exploded" in why for _, why in r.skipped), r.skipped
     assert r.verdicts, "the AST mutants were lost with it"
     print("PASS a broken proposer costs the semantic mutants and is recorded")
+
+
+# ----------------------------------------------------------------- the ask
+
+def test_the_system_prompt_actually_instructs_the_model():
+    """Checked for what it says, not that it is what it is.
+
+    The assertion above compares the prompt on the wire to the constant it came
+    from, which holds just as well when the constant is empty: a prompt lost to
+    a bad merge would ship with that test green, and the model would be asked
+    for wrong implementations of a function with no idea what shape to answer
+    in. The endpoint would still return something, the run would still print a
+    score, and the mutants would be whatever a model with no instructions
+    invents.
+    """
+    text = semantic.SYSTEM.lower()
+    assert len(semantic.SYSTEM) > 400, len(semantic.SYSTEM)
+    for phrase in ('"mutants"', "json", "same function name", "drop-in",
+                   "behave differently", "markdown fences"):
+        assert phrase in text, f"the prompt no longer says anything about {phrase}"
+    print("PASS the system prompt still asks for the thing this tool needs")
+
+
+def test_the_content_type_is_declared():
+    """An endpoint that is handed JSON without saying so is entitled to refuse
+    it, and the refusal arrives as a 415 that reads like the model being down."""
+    configure(reply={"mutants": []})
+    generate_semantic(SOURCE, "m.py", mutator=mut(), max_functions=1)
+    assert STATE["headers"]["content-type"] == "application/json"
+    print("PASS the request declares the content type it is sending")
+
+
+def test_a_base_url_with_a_trailing_slash_still_reaches_the_endpoint():
+    """The way everybody pastes a base URL out of a dashboard.
+
+    Left alone it builds `/v1//chat/completions`, which is a 404 on the way to
+    being reported as the model being unavailable, with a URL in the
+    environment that looks exactly right. The doubled path happens to arrive
+    normalised through this particular client, which is luck and not a defence:
+    it would depend on the endpoint, and the normalisation is what makes it not
+    depend on anything. So both are asserted, the one the user sees and the one
+    that makes it true.
+    """
+    configure(reply={"mutants": []})
+    m = mut(base_url=BASE + "/")
+    assert not m.base_url.endswith("/"), m.base_url
+    generate_semantic(SOURCE, "m.py", mutator=m, max_functions=1)
+    assert STATE["path"] == "/chat/completions", STATE["path"]
+    print("PASS a trailing slash on the base URL does not double the path")
+
+
+# -------------------------------------------------------------- what is kept
+
+def test_a_rewrite_that_drags_other_code_in_with_it_is_discarded():
+    """A drop-in replacement or nothing.
+
+    Only the function is spliced back, so anything else the model sent, an
+    import the rewrite needs, a constant it refers to, a usage example, is
+    dropped on the way in. The rewrite then fails with a NameError the moment it
+    runs, which is judged "errored" after a full run of somebody's suite: the
+    most expensive possible way to learn that the answer was never a drop-in
+    replacement.
+    """
+    configure(reply={"mutants": [
+        {"why": "needs an import that comes with it",
+         "code": "import statistics\n\ndef median(xs):\n"
+                 "    return statistics.mean(xs)\n"},
+        {"why": "assumes sorted input", "code": WRONG_MEDIAN},
+    ]})
+    notes = []
+    out = generate_semantic(SOURCE, "m.py", mutator=mut(), max_functions=1,
+                            on_skip=skips(notes))
+    assert len(out) == 1, [m.mutated for m in out]
+    assert "statistics" not in out[0].source, out[0].source
+    assert any("exactly one function" in why for _, why in notes), notes
+    print("PASS a rewrite that arrives with other code is discarded, not trimmed")
+
+
+def test_no_more_rewrites_are_kept_than_were_asked_for():
+    """`--semantic-per-function` is a budget, and every mutant over it is a
+    full run of the user's suite they did not agree to. A model that returns
+    five when asked for two is ordinary, and the cap is the only thing between
+    that and a run half again as long as the one that was requested."""
+    variants = [
+        "def median(xs):\n    return sorted(xs)[len(xs) // 2]\n",
+        "def median(xs):\n    return sorted(xs)[0]\n",
+        "def median(xs):\n    return sorted(xs)[-1]\n",
+        "def median(xs):\n    return sum(xs) / len(xs)\n",
+    ]
+    configure(reply={"mutants": [{"why": f"variant {i}", "code": c}
+                                 for i, c in enumerate(variants)]})
+    out = generate_semantic(SOURCE, "m.py", mutator=mut(), per_function=2,
+                            max_functions=1)
+    assert len(out) == 2, [m.mutated for m in out]
+    print("PASS at most the requested number of rewrites per function is kept")
+
+
+def test_a_rewrite_with_nothing_to_say_for_itself_still_describes_itself():
+    """`why` is what the report prints next to the line, and it is the model's
+    to write, so it can be missing, empty, or a full stop. An empty description
+    renders as a survivor with no change written beside it, which is a row a
+    reader cannot act on and cannot tell from a rendering fault."""
+    for why in (None, "", ".", "   "):
+        configure(reply={"mutants": [{"why": why, "code": WRONG_MEDIAN}]})
+        out = generate_semantic(SOURCE, "m.py", mutator=mut(), max_functions=1)
+        assert len(out) == 1, out
+        assert out[0].mutated.strip(), f"{why!r} produced an empty description"
+        assert out[0].original.strip()
+    print("PASS a rewrite with no description of its own is still readable")
+
+
+def test_a_file_that_does_not_parse_costs_nothing_and_returns_a_list():
+    """The caller extends a list with whatever comes back. Anything else, None
+    included, takes the whole file's mutants down with a TypeError that reads
+    like the proposer crashed."""
+    configure(reply={"mutants": []})
+    notes = []
+    out = generate_semantic("def broken(:\n", "m.py", mutator=mut(),
+                            on_skip=skips(notes))
+    assert out == [], out
+    assert any("could not parse" in why for _, why in notes), notes
+    assert STATE["req"] is None, "an unparseable file was sent to the model anyway"
+    print("PASS a file that does not parse is skipped before a call is made")
 
 
 if __name__ == "__main__":

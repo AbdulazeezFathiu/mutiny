@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from mutiny import engine
 from mutiny.execute import LocalExecutor, Run, Target, judge
-from mutiny.mutate import count_sites, generate
+from mutiny.mutate import count_sites, generate, is_data_module
 
 # One function with a boundary, a boolean operator, arithmetic, a returned value
 # and two docstrings. Small enough to reason about every mutant it produces by
@@ -266,6 +266,77 @@ def test_a_mutant_never_drags_its_whole_file_into_a_repr():
     assert "def price" not in repr(m), repr(m)[:200]
     assert m.source, "the source itself must still be there"
     print("PASS a mutant's repr is a description, not a copy of the file")
+
+
+def test_a_module_that_is_only_data_is_recognised_as_data():
+    """The half of this check nothing was exercising.
+
+    A file with no callable in it is a table, and mutating one asks whether the
+    tests cover every value in a lookup table. wcwidth ships generated Unicode
+    tables and they produced 22,918 of its 25,849 mutants: a three hour run to
+    report that nobody tests every codepoint in the East Asian Width database.
+
+    Only the false answer was pinned, which is the answer the check gives when
+    it does nothing at all. Returning something falsy here is silent, costs
+    hours, and buries the mutants that were worth reading under thousands that
+    were not.
+    """
+    assert is_data_module("WIDTHS = {'a': 1}\nNAMES = ['x', 'y']\n") is True
+    assert is_data_module("X = 1\n") is True
+    assert is_data_module("def f():\n    return 1\n") is False
+    assert is_data_module("class C:\n    pass\n") is False
+    # Broken source is not data, because it is not anything: the caller parses it
+    # next and reports the syntax error, which is more use than silence.
+    assert is_data_module("def (\n") is False
+    print("PASS a module with no callable in it is data, and one with a callable is not")
+
+
+def test_constants_inside_an_annotation_are_never_mutated():
+    """Annotations are not executed, so a mutation inside one cannot change
+    behaviour and survives every suite ever written. Against python-slugify,
+    nine of twenty four survivors were strings inside `Literal[...]`, dragging a
+    93% score to 89% and, worse, sitting in the report next to the real
+    findings: a reader who checks two survivors and finds both meaningless stops
+    reading the rest.
+
+    Every form is covered here because they are found by different code and only
+    one of them had a test: an annotated assignment, a parameter, a return type
+    and a bare alias.
+    """
+    source = textwrap.dedent("""
+        from typing import Literal, Optional
+        Mode = Literal['fast', 'slow']
+        MAX: Literal[10] = 10
+
+        def run(mode: Literal['fast'] = 'fast',
+                retries: Optional[3] = None) -> Literal['ok']:
+            return 'ok'
+    """)
+    # By position, because the same literal appears both inside an annotation
+    # and beside it, and only one of the two is code.
+    sites = {(m.line, m.col, m.original) for m in generate(source, "m.py")
+             if m.kind == "constant"}
+    assert sites == {
+        (4, 19, "10"),        # `MAX: Literal[10] = 10`, the value, not the type
+        (6, 32, "'fast'"),    # the default, which the function really returns
+        (8, 11, "'ok'"),      # the returned value
+    }, sites
+    print("PASS constants in annotations, aliases and return types are left alone")
+
+
+def test_every_alias_the_exclusion_claims_to_cover_is_covered():
+    """A list of seven names, of which one was exercised. A name dropped from it
+    in a refactor comes back as a file's worth of unkillable survivors, and the
+    only symptom is a score that quietly got worse."""
+    for name in ("Literal", "Annotated", "Optional", "Union", "Final",
+                 "ClassVar", "TypeAlias"):
+        source = f"from typing import {name}\nAlias = {name}['keep-me', 7]\n"
+        changed = {m.original for m in generate(source, "m.py")}
+        assert changed == set(), f"{name}[...] was mutated: {changed}"
+    # And the same shape that is not an annotation still is mutated, because the
+    # exclusion is meant to be narrow.
+    assert {m.original for m in generate("Alias = Lookup['keep-me', 7]\n", "m.py")}
+    print("PASS all seven annotation aliases are honoured, and nothing else is")
 
 
 # --------------------------------------------------------------------------
@@ -543,6 +614,43 @@ def test_a_working_copy_is_not_the_whole_repository():
         ex.cleanup()
         shutil.rmtree(d, ignore_errors=True)
     print("PASS a working copy carries the source, not the git history")
+
+
+def test_cleanup_removes_the_working_copy_and_can_be_repeated():
+    """Nothing was checking that cleanup cleans anything up.
+
+    One working copy per worker, one run per mutant, thousands of mutants: a
+    cleanup that quietly does nothing leaves a copy of the repository behind per
+    executor per run, which filled a 12GB disk during development and is the
+    reason the container executor counts its own images.
+
+    It also has to be survivable. Cleanup runs in a `finally` after every pool,
+    so an exception raised because a directory has already gone would take down
+    a run that had finished all its work, and the verdicts would be lost at the
+    last step.
+    """
+    d = _fixture_repo()
+    ex = LocalExecutor(Target(root=d, test_command=["true"], timeout=30))
+    try:
+        ex.prepare()
+        workdir = ex.workdir
+        assert os.path.exists(os.path.join(ex.copy, "calc.py"))
+        ex.cleanup()
+        assert not os.path.exists(workdir), "the working copy was left on disk"
+        # Cleaning up twice, and cleaning up something that has already been
+        # removed from underneath, are both ordinary and neither is an error.
+        ex.cleanup()
+        # And the executor is usable again afterwards, which is the other half
+        # of the latch: a prepare that thinks it has already run leaves the copy
+        # empty and every suite after it fails for reasons of our own making.
+        ex.prepare()
+        assert os.path.exists(os.path.join(ex.copy, "calc.py")), \
+            "an executor could not be prepared again after cleanup"
+    finally:
+        ex.cleanup()
+        shutil.rmtree(d, ignore_errors=True)
+    print("PASS cleanup removes the working copy, twice over, and leaves the "
+          "executor usable")
 
 
 def test_mutants_are_generated_from_the_pristine_source():
@@ -919,8 +1027,19 @@ def test_a_hung_suite_and_everything_it_spawned_are_reaped():
     """
     import subprocess as sp
 
+    # The marker carries this process's pid, because `pgrep` searches the whole
+    # machine. A fixed marker is shared by every copy of this suite running at
+    # once, and mutation testing runs eight at once by design: one copy counts
+    # another copy's probes, the count moves for reasons that have nothing to do
+    # with the code under test, and the mutant that happened to be applied is
+    # filed as flaky. This tool reports a suite that changes its mind more
+    # loudly than any finding, so its own suite doing it is the worst possible
+    # advertisement, and it was doing it. Reproduced by starting eight copies a
+    # second apart: three of the eight failed here.
+    marker = f"mutiny-orphan-probe-{os.getpid()}"
+
     def sleepers():
-        out = sp.run(["bash", "-c", 'pgrep -f "mutiny-orphan-probe" | wc -l'],
+        out = sp.run(["bash", "-c", f'pgrep -f "{marker}" | wc -l'],
                      capture_output=True, text=True).stdout.strip()
         return int(out or 0)
 
@@ -929,14 +1048,15 @@ def test_a_hung_suite_and_everything_it_spawned_are_reaped():
     open(os.path.join(d, "m.py"), "w").write("VALUE = 1\n")
     # The suite spawns a child and then hangs. The child is what the old
     # implementation left behind.
-    open(os.path.join(d, "tests", "t.py"), "w").write(textwrap.dedent("""
+    open(os.path.join(d, "tests", "t.py"), "w").write(textwrap.dedent(f"""
         import subprocess, sys, time
         subprocess.Popen([sys.executable, '-c',
-            'import time  # mutiny-orphan-probe\\ntime.sleep(600)'])
+            'import time  # {marker}\\ntime.sleep(600)'])
         time.sleep(600)
     """))
 
     before = sleepers()
+    assert before == 0, f"{before} probe(s) of this run's own were already alive"
     ex = LocalExecutor(Target(root=d, test_command=["python3", "tests/t.py"],
                               timeout=4))
     ex.prepare()
@@ -946,10 +1066,24 @@ def test_a_hung_suite_and_everything_it_spawned_are_reaped():
     ex.cleanup()
 
     assert run.timed_out, "a suite that never returns must be reported as timed out"
-    assert elapsed < 20, f"the timeout was not enforced promptly: {elapsed:.1f}s"
-    time.sleep(1)
-    after = sleepers()
-    assert after <= before, f"{after - before} process(es) were orphaned"
+    # The bound is the kill ladder's own worst case with room to spare, not a
+    # guess at how fast the machine is. TERM then up to five seconds, KILL then
+    # up to five more, then ten for the pipes: twenty four seconds after a four
+    # second timeout, all of it by design. A tighter bound fails a run that
+    # behaved exactly as documented, which is a test that manufactures its own
+    # flakiness, on a machine already running eight copies of this suite.
+    assert elapsed < 45, f"the timeout was not enforced at all: {elapsed:.1f}s"
+    # Waited for rather than sampled once. A signalled process does not vanish
+    # the instant the signal is sent, and on a machine running eight copies of
+    # this suite it can still be dying a second later. Sampling once turned that
+    # into a verdict that moved between runs, which for this tool is worse than
+    # a failure: it is the tool accusing a suite of exactly what its own suite
+    # was doing. The property is that nothing is left running, not that nothing
+    # is running one second later.
+    deadline = time.time() + 30
+    while (after := sleepers()) and time.time() < deadline:
+        time.sleep(0.25)
+    assert after == 0, f"{after} process(es) were orphaned"
     print(f"PASS a hung suite is reaped in {elapsed:.1f}s with nothing left running")
 
 

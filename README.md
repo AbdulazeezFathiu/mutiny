@@ -24,6 +24,10 @@ python3 -m mutiny <repo> --test "python3 -m pytest -q" --workers 8
 
 python3 tests/test_units.py        # hermetic, a few seconds
 python3 tests/test_correctness.py  # ground truth, tens of seconds
+python3 tests/test_semantic.py     # the model path, against a protocol stub
+python3 tests/test_endpoint.py     # the model path on its bad days
+python3 tests/test_sandbox.py      # the container path, with no daemon
+python3 tests/test_report.py       # the page
 ```
 
 Pointed at itself, which is the only honest way to ship this:
@@ -128,6 +132,70 @@ path in `/tmp`, so eight mutants running in parallel raced on the same file. The
 symptom was one mutant in ninety-six changing its verdict between runs. Aloud's
 fixture is now per-process.
 
+## The halves that need Nebius, exercised without it
+
+Two things make this a Nebius entry rather than a classic mutation tester:
+mutants a model writes, and a throwaway sandbox per mutant. They were also the
+two parts that had only ever run on their happy path, which is a bad thing to
+find out on the day the key arrives.
+
+So both are now exercised against stand-ins that speak the same protocol as the
+real thing. `tests/test_endpoint.py` runs the real client against a local
+OpenAI-compatible server that answers from a script, and `tests/test_sandbox.py`
+runs the real container executor against a docker client that builds an image by
+copying a directory and runs a container by throwing one away. Neither proves
+Nebius or Docker behave as documented. Both prove this code asks for the right
+things and does the documented thing with every answer it can get back, which is
+the half that can be wrong here.
+
+Five defects, and every one of them would otherwise have arrived on a real key:
+
+- **A reply with no content crashed the file.** A reasoning model that spends its
+  budget thinking answers with `content` null, and a refusal answers with an
+  empty string. The first reached `.strip()` on None and raised an
+  `AttributeError` this module does not catch, so it left the proposer entirely
+  and took every remaining function in that file with it. The run still printed
+  a score, over fewer mutants than it claimed.
+- **An answer that stopped halfway did the same.** A body shorter than its
+  `Content-Length` raises `IncompleteRead`, which is neither an `OSError` nor a
+  `ValueError`, so it escaped the same way.
+- **A rate limit threw away a whole run's semantic mutants.** 429 was treated as
+  the model being down. One request per function, as fast as the files can be
+  read, is exactly the traffic that earns one, so the likely outcome of a first
+  real run was an operator-only report that looked complete. It is retried now,
+  waiting as long as `Retry-After` asks for and no longer than a cap.
+- **A dead endpoint was rediscovered once per function.** A wrong base URL or a
+  rejected key gives the same answer every time, and this asked again for every
+  function in the repo: two hundred functions at a ninety second timeout is five
+  hours of waiting to produce the report it would have produced immediately. It
+  gives up after three transport failures in a row and says why. The docstring
+  already claimed that behaviour, which is how the gap survived being read.
+- **The default model's own output format was rejected.** Nemotron reasons before
+  it answers, and asking for JSON does not stop it writing the thinking first.
+  Parsing the whole string fails on the first `<` of `<think>`, so every mutant
+  from a correctly configured account would have been discarded as "answer was
+  not JSON". The object is now found inside the answer rather than assumed to be
+  the whole of it, and an answer with no object in it is still no finding,
+  because reaching into a reply for an object must never become inventing one.
+
+The no-op mutant is pinned at the score rather than in a list. A rewrite
+identical to the original survives every suite ever written by construction, so
+counting one publishes a gap in tests that are doing their job and drags the
+number down with a mutant that was never a mutant.
+
+The sandbox stub pins the parts that only exist at the moment a mutant runs. The
+mutant arrives on stdin and is written by the container into its own filesystem,
+so nothing is written on the host and there is no restore to land in the wrong
+place. The network is off unless asked for, because one flaky call multiplied by
+a thousand mutants is a fabricated finding. No memory limit is set unless asked
+for, because a container killed by the OOM killer exits non-zero and is
+indistinguishable from a test that failed, so a limit set too low would
+manufacture kills. One image is built for the whole pool and removed by the last
+executor out. A run that times out force removes the container it named, because
+`--rm` only deletes a container that exits. Twenty verdicts through that path
+match ground truth computed the slow way, which is the same bar the local
+executor had to clear.
+
 ## Pointed at itself
 
 A mutation testing tool that has never been mutation tested is asking for trust
@@ -143,7 +211,84 @@ is those plus `tests/test_units.py`.
 | `execute.py` | 53% (46 killed, 40 survived) | **84%** (87 killed, 16 survived) |
 | `engine.py` | 21% (21 killed, 80 survived) | **78%** (74 killed, 21 survived) |
 
-No mutant was ever reported flaky, in either direction, in any run.
+### Then its own suite stopped being deterministic
+
+That paragraph used to end "no mutant was ever reported flaky, in either
+direction, in any run". It stopped being true, and the tool said so before
+anybody noticed. Run again, after the suite had grown a test that reaps a hung
+process tree, it reported between eight and twelve mutants per module giving a
+different answer on a re-run. In its own words, a suite that changes its mind is
+a bug worth more than anything below.
+
+One string caused it. The reaping test spawns a probe process with a marker in
+its command line and counts the survivors with `pgrep`, which searches the whole
+machine. The marker was a fixed string, so eight copies of the suite running at
+once, which is exactly what a mutation run does to it, counted each other's
+probes. Reproduced by starting eight copies a second apart: three of the eight
+failed. The marker now carries the process's own pid, and the count is waited
+for rather than sampled once, because a signalled process does not vanish the
+instant the signal is sent.
+
+It cost more than a flaky test usually does. A mutant whose verdict moves is
+excluded from the score entirely, so every run scored a different and quieter
+subset of its own mutants, and the number came out flattering: `mutate.py` read
+99% where the deterministic answer is 89%. Among the mutants being dropped were
+the two flags in `cleanup`, one of which decides whether a working copy is ever
+deleted and the other whether an executor can be prepared again afterwards.
+
+
+### And a defect in the exclusion itself
+
+`Literal[10]` was being mutated and `Literal['fast']` was not. The check that
+keeps annotations out of a run was asked on the string branch alone, so every
+number and every boolean inside an annotation was mutated, survived every suite
+by construction, and arrived in somebody's report as a gap in their tests.
+`Annotated[int, Gt(0)]` and `Literal[0, 1]` are ordinary in any codebase that
+validates its inputs.
+
+The case study argues at length that unkillable mutants are the expensive kind
+of noise, because a reader who checks two survivors and finds both meaningless
+stops reading the rest. This was the tool doing exactly that to everybody whose
+types contain numbers. It was found by writing a test for a survivor that looked
+like nothing: an `is not` in the function that collects annotation nodes.
+
+### Where it stands now
+
+Every module carrying logic, against the suite that covers it, every apparent
+survivor confirmed, and no flaky verdict in any run. Before is the same code
+measured before this round with the flakiness above already fixed, so both
+columns count the same mutants: the honest number, not the flattered one.
+
+| module | before | after | measured against |
+| --- | --- | --- | --- |
+| `mutate.py` | 89% (109/123) | **99%** (123/124) | `test_units.py` |
+| `execute.py` | 75% (90/120) | **77%** (92/119) | `test_units.py` |
+| `engine.py` | 73% (74/101) | **76%** (77/101) | `test_units.py`, plus `test_endpoint.py` after |
+| `report.py` | 22% (34/155) | **52%** (81/155) | `test_report.py` |
+| `semantic.py` | 58% (86/148) | **67%** (153/227) | `test_semantic.py`, plus `test_endpoint.py` after |
+| `container.py` | no suite reached it | **53%** (102/192) | `test_sandbox.py` |
+
+`mutate.py`'s single remaining survivor is the sentinel index in `count_sites`,
+which is equivalent and listed below with the others. `report.py`'s score is the
+one that should be read carefully rather than celebrated: it moved because the
+numbers on the page are now checked, and the seventy odd survivors that remain
+are almost entirely the page's own HTML and prose. Pinning the wording of a
+footer would take it to 90% and improve nothing, which is the behaviour this
+tool exists to expose, so it was left alone deliberately.
+
+What was chased, in every module, was the same short list: anything that decides
+a verdict, anything that decides what is excluded from a run, anything that
+decides what a reader is told, and anything on the model path that a real
+endpoint can do to it. What was not chased: default timeouts nudged by one,
+output caps, log and error wording, `ignore_errors` on a directory that has
+already gone, and the belt-and-braces half of a pair of defences. Both halves of
+that last pair were checked rather than assumed. Removing
+`PYTHONDONTWRITEBYTECODE` still produces verdicts that match ground truth,
+because the bytecode purge covers it, and inverting the purge refuses the run
+outright rather than reporting anything. Neither can be silently wrong on its
+own, which is the only reason they are allowed to survive.
+
+### What the first round found
 
 The worst thing it turned up was not a bug in the code. It was a hole in the
 tests, one line wide, that would have invalidated every report this tool has
@@ -217,7 +362,7 @@ number.
 
 ## Correctness
 
-Two suites, for two different jobs.
+Six suites, for five different jobs.
 
 `tests/test_correctness.py` computes ground truth the slow, unimpeachable way,
 one fresh copy per mutant, and requires 1, 2, 4 and 8 workers to agree with it
@@ -229,6 +374,15 @@ parts that need no suite at all: the AST transformations, the classification in
 `judge`, the scoring, and the engine's orchestration driven by a fake executor
 that runs no tests. That is what made mutation testing this project against
 itself affordable, and it is the suite to run on every keystroke.
+
+`tests/test_semantic.py` and `tests/test_endpoint.py` run the real model client
+against a local OpenAI-compatible server, and `tests/test_sandbox.py` runs the
+real container executor against a stand-in docker client. Both are described
+above.
+
+`tests/test_report.py` covers the page, including the numbers on it, which is
+the part a reader acts on and the part that can be wrong while the terminal
+summary next to it is right.
 
 ## It also found a real bug, not just missing tests
 
@@ -250,8 +404,12 @@ Mutation score on that module: **44% to 63%**, one real bug, no false findings.
 The engine, the executor, confirmation and the reporting are built and tested,
 and the tool has been run against its own source.
 
-Semantic mutants from Nemotron, the sandbox executor, and the test-writing
-repair step need a Nebius account.
+Semantic mutants and the container executor are built, and both are exercised
+end to end against stand-ins that speak their protocols, because neither an
+account nor a daemon should be the difference between tested and untested code.
+What an account buys is what a stub cannot: the quality of the mutants a real
+Nemotron writes, and thousands of them in parallel on real sandboxes instead of
+eight at a time on a laptop. The test-writing repair step is still to come.
 
 ## Built for
 Nebius x NVIDIA Global AI Hackathon 2026, Coding and Agentic Engineering track.
