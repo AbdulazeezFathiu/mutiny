@@ -152,16 +152,20 @@ reviewer sees it.
 For maintainers merging code and tests written by coding agents: the review
 question "do these tests test anything?" gets an executed answer on every
 merge request, at the line, with the fix attached. Measured on real
-libraries with good suites (python-slugify 84%, semver 79%): even good suites
-let real changes through.
+libraries with good suites (python-slugify 84%, semver 79%, tabulate 82%,
+inflection 91%; 3,004 mutants, zero flaky verdicts): even good suites let real
+changes through. And agent-written tests need the check most: 88% of the
+green tests a small model wrote in our study caught nothing.
 
 ### Challenges
 
 - Making verdicts trustworthy: reused working copies produced wrong verdicts in
   both directions because CPython reuses a stale `.pyc` when a mutation keeps
   the file's size and mtime. Every mutant now runs in a fresh copy.
-- A small model writes tests that pass and test nothing. The verifier exists
-  because of it (see the Gemma 4 study in `docs/paper`).
+- A small model writes tests that pass and test nothing. Measured: of the
+  tests Gemma 4 E2B wrote that passed on the real code, 88% did not catch the
+  bug they were written for (157 runs over four libraries, `docs/paper`). The
+  verifier exists because of that number.
 - Hands-off without a human checking the model: solved by making acceptance
   executable, not reviewable.
 
