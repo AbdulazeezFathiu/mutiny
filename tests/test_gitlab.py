@@ -341,6 +341,11 @@ def test_the_pipeline_reproves_committed_tests_before_anything_merges():
     merge = ci.split("\nauto-merge:\n", 1)[1].split("\n\n", 1)[0]
     assert "needs:" not in merge, "auto-merge must wait for every earlier stage"
     assert stages.index("test") < stages.index("plan")
+    # The hero shot needs GitLab to show the shop's coverage on the MR.
+    cov = ci.split("\nshop:coverage:\n", 1)[1].split("\n\n", 1)[0]
+    import re
+    regex = re.search(r"coverage: '/(.+)/'", cov).group(1)
+    assert re.search(regex, "TOTAL                     62      0   100%", re.M)
     # Secure on merge requests: the SAST and secret-detection templates skip
     # MR pipelines unless this is set, and branch pipelines are dropped while
     # a merge request is open.

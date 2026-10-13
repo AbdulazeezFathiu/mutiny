@@ -75,6 +75,19 @@ suites:
     - python3 tests/test_gitlab.py
     - python3 tests/test_research.py
 
+# What a reviewer sees today: the demo shop's line coverage, shown in the
+# merge request's pipeline widget. The point of the demo is that this reads
+# 100% while mutiny's gate below fails.
+shop:coverage:
+  stage: test
+  before_script:
+    - pip install -q pytest coverage
+  script:
+    - cd examples/shop
+    - python3 -m coverage run -m pytest -q -p no:cacheprovider
+    - python3 -m coverage report
+  coverage: '/^TOTAL.+?(\d+(?:\.\d+)?%)$/'
+
 ground-truth:
   stage: test
   script:
