@@ -15,7 +15,29 @@ averaged (Novelty, Quality = generality beyond the competition, Relevance to
 software engineering and agentic learning, Verifiability, Clarity); arXiv
 posting is explicitly fine; ties go to the paper "entered first", so submit a
 complete version early and edit after; winners license Apache 2.0. The 31B
-checkpoint is required for the leaderboard track, not for papers.
+checkpoint is required for the leaderboard track, not for papers. Joining
+requires **identity verification** (`requiresIdentityVerification: true`),
+which can take days: join early.
+
+## Reframing after the audit (13 Oct 2026; bullets, not prose)
+
+- Lead claim: **verifier reliability for test-writing agents: green is not
+  tested.** The agent's own acceptance check ("the new test passes") is the
+  object of study; the mutant gives it a ground truth.
+- Do not lead with "88%". It pools 27 never-killed survivors, where every
+  green draft catches nothing by construction and many may be equivalent.
+  Lead with the killable-only theatre rate (27% [0%, 44%], 4 of 15 green
+  drafts) and state the equivalence audit's result next to it (F5).
+- Feedback claim: weaken to "execution feedback raised yield from 4% to 12%"
+  until a **placebo-feedback** control exists (2608.19626 shows feedback gains
+  can vanish against a density-matched placebo). The placebo condition is
+  planned in a separate run (kill list #20); not run yet.
+- Novelty is narrow: a 2B model on CPU, real-library survivors, an executed
+  verdict per draft, a released dataset. Iterative LLM mutant-killing in
+  Python is not new (2503.08182; MutGen 2506.02954). Say so.
+- Target **Best New Resource**: the labelled mutant x draft x verdict dataset
+  plus the harness that makes more of it, with the equivalence labels from F5.
+  Best Paper only if the placebo control and a second model land.
 
 ## Working title
 
@@ -128,13 +150,15 @@ over the 32 survivors. Write the prose around these; do not round them up.
   16%, 9%, 10%). First drafts alone: 4% [0%, 12%]. Feedback roughly triples
   the yield, from a low base. By library: semver 29% [8%, 58%], slugify 9%,
   tabulate 9%, inflection 0%.
-- **F2 (RQ2, theatre). The headline.** Of drafts that passed on the original
-  code, **88% [75%, 97%] also passed on the mutant they were written to
-  catch.** A "run it, it is green" acceptance check would have accepted a
-  vacuous test in **81% [65%, 96%]** of episodes where the model produced any
-  green test (first green draft). Candidate sentence: "Nine in ten of the tests
-  a small model wrote that passed would not have caught the bug they were
-  written for."
+- **F2 (RQ2, theatre).** Report it split, never pooled alone. On the 5
+  killable survivors, **4 of 15 green drafts (27% [0%, 44%]) also passed on
+  the mutant** they were written to catch. On the 27 never-killed survivors,
+  75 of 75 did, by construction (no draft ever killed them), and many of
+  those may be equivalent; see F5. Pooled, 88% [75%, 97%] of green drafts
+  caught nothing, and a "run it, it is green" check would have accepted a
+  vacuous test in 81% [65%, 96%] of episodes with any green draft: true
+  numbers, but dominated by the never-killed set, so never quote them without
+  the split. (The earlier candidate sentence "nine in ten..." is withdrawn.)
 - **F3 (RQ3, anatomy).** 453 drafts: 171 cut off while reasoning in comments
   (62% of first drafts, 98/157), 131 green but catching nothing, 108 wrong
   about what the code returns (failed on the original), 24 could not run, 2
@@ -181,6 +205,39 @@ over the 32 survivors. Write the prose around these; do not round them up.
 
 ## Related work (to cite, verified 13 Oct 2026)
 
+Closest prior work, added after the audit (titles and abstracts checked on
+arxiv.org, 13 Oct 2026):
+
+- Straubinger, Kreis, Lukasczyk, Fraser, *Mutation Testing via Iterative
+  Large Language Model-Driven Scientific Debugging*, arXiv 2503.08182, 2025.
+  Python; LLMs form hypotheses and iteratively refine tests to kill specific
+  mutants, against direct prompting, retry-on-failure and Pynguin; iterative
+  refinement matters; also looks at equivalent mutants. **Position:** the
+  closest method; we differ in model scale (2B, CPU), in real-library
+  survivors of the projects' own suites, in an executed two-run verdict per
+  draft, and in measuring the vacuous green tests rather than only kills.
+- Wang, Xu, Briand, Liu, *Mutation-Guided Unit Test Generation with a Large
+  Language Model* (MutGen), arXiv 2506.02954, 2025. Mutation feedback in the
+  prompt, 204 subjects, beats EvoSuite and vanilla prompting on mutation
+  score; reports suites with 100% coverage and 4% mutation score; analyses
+  live mutants. **Position:** same feedback idea at large-model scale; their
+  coverage-vs-mutation gap is our demo's point; we add the per-draft theatre
+  measurement and the small-model, CPU setting.
+- Liang et al., *Auditing and Decomposing Feedback-Driven Evolution in LLM
+  Test Generation under the Oracle Problem*, arXiv 2608.19626, 2026.
+  Single-reference oracles inflate feedback gains; against a density-matched
+  placebo, real feedback shows no robust benefit. **Position:** a direct threat
+  to our F1 "feedback triples the yield"; our verdict uses the mutant as a
+  second program (less exposed to their oracle problem), but we have no
+  placebo control yet. Cite it in threats and add the control (#20).
+- Tabassum et al., *VibeCheck: Assessing the Quality of LLM-Generated Unit
+  Tests*, arXiv 2609.05978, 2026. IDE agents (Kiro, Antigravity, Cursor with
+  Claude Sonnet 4.5) on 15 repositories: tests are often runnable but have
+  weak assertions; an "execution-adequacy gap". **Position:** rubric-based
+  evidence of the same failure; ours is executed against a known fault.
+
+Earlier list:
+
 - Foster et al., *Mutation-Guided LLM-based Test Generation at Meta* (ACH),
   arXiv 2501.12862, 2025. LLM mutants + LLM tests at Meta; 73% of tests
   accepted in Messenger/WhatsApp test-a-thons; equivalence detector precision
@@ -210,7 +267,11 @@ over the 32 survivors. Write the prose around these; do not round them up.
   modest. Mitigation: method is language-agnostic, harness is one command.
 - Survivors sampled from operator mutants only; model-written mutants not
   studied here.
-- Equivalence unknown per mutant; repair rate is a lower bound on capability.
+- Equivalence: audited for the 27 never-killed survivors (F5,
+  `research/equivalence.json`); "killable" is otherwise chosen by outcome,
+  so rates on it are optimistic.
+- No placebo-feedback control yet (2608.19626); F1's feedback effect may be
+  partly scaffolding.
 - One model size; no thinking mode; temperature fixed.
 - Repair prompts show the mutation diff, which a real bug report would not;
   this measures "catch a known fault", the hardening setting of Harman et al.
