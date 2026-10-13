@@ -21,9 +21,10 @@ import os
 import random
 from collections import Counter, defaultdict
 
-OUTCOMES = ["rejected", "errored_on_original", "failed_on_original",
+OUTCOMES = ["truncated", "rejected", "errored_on_original", "failed_on_original",
             "survived_mutant", "proven"]
-LABELS = {"rejected": "rejected unread", "errored_on_original": "could not run",
+LABELS = {"truncated": "cut off mid-reasoning", "rejected": "rejected unread",
+          "errored_on_original": "could not run",
           "failed_on_original": "wrong about the code",
           "survived_mutant": "passes, catches nothing", "proven": "proven"}
 
@@ -218,7 +219,7 @@ def figures(summary, out_dir):
     s = summary.get(("full", "all"))
     if s:
         fig, ax = plt.subplots(figsize=(7, 3.0))
-        colours = {"rejected": "#c9ccd1", "errored_on_original": "#e0b26b",
+        colours = {"truncated": "#e8e8ec", "rejected": "#c9ccd1", "errored_on_original": "#e0b26b",
                    "failed_on_original": "#d1745f", "survived_mutant": "#8e6bbf",
                    "proven": "#3d5a80"}
         atts = sorted(s["by_attempt"])

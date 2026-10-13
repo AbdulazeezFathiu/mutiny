@@ -475,6 +475,8 @@ def build_prompt(root: str, mutant: Mutant, original: str, *,
         "pytest. To check that something raises, use try/except.\n"
         "- The import path is already set up: do not touch sys.path. Never "
         "read files or inspect source.\n"
+        "- Keep comments to a line or two. Spend the answer on the call and "
+        "the assert.\n"
         "Fill in this skeleton:\n"
         f"```python\n{skeleton(mod, name, method)}```\n"
         "Reply with one ```python block containing the whole test file, and "
@@ -716,10 +718,22 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
         if why:
             draft["result"] = "rejected"
             draft["output"] = why
+            lines = [l.strip() for l in body.splitlines() if l.strip()]
+            talk = sum(1 for l in lines if l.startswith("#")) / max(1, len(lines))
+            if "not valid Python" in why and talk > 0.5:
+                # Out of budget mid-reasoning: the commonest way a small model
+                # fails on code it finds hard. Say so; "follow the rules" does
+                # not help it.
+                draft["result"] = "truncated"
+                why = "it was cut off while still reasoning in comments, before any assert"
+                fb = ("Your answer was cut off before it reached an assert, because "
+                      "it was almost all comments. Decide on ONE input, write at most "
+                      "two comment lines, then the call and the assert.")
+            else:
+                fb = (f"That test was rejected before running: {why}. "
+                      "Write it again, following the rules.")
             r.log.append(f"attempt {attempt}: rejected before running, {why}")
-            messages.append({"role": "user", "content":
-                             f"That test was rejected before running: {why}. "
-                             "Write it again, following the rules."})
+            messages.append({"role": "user", "content": fb})
             continue
 
         src = wrap(body, test_rel, mutant)
