@@ -151,11 +151,12 @@ def test_rewrites_are_asked_for_with_some_temperature():
     print("PASS rewrites are sampled, not requested at temperature zero")
 
 
-def test_the_default_model_is_a_nemotron():
+def test_the_default_model_is_a_local_gemma():
     """The default is the intent, visible in the code rather than in a README."""
-    assert "nemotron" in DEFAULT_MODEL.lower(), DEFAULT_MODEL
-    assert "nebius" in semantic.DEFAULT_BASE_URL.lower(), semantic.DEFAULT_BASE_URL
-    print(f"PASS the default model is {DEFAULT_MODEL} on Nebius Token Factory")
+    assert "gemma4" in DEFAULT_MODEL.lower(), DEFAULT_MODEL
+    assert semantic.DEFAULT_BASE_URL.startswith("http://localhost"), \
+        semantic.DEFAULT_BASE_URL
+    print(f"PASS the default model is {DEFAULT_MODEL}, local, so no source leaves the machine")
 
 
 # ------------------------------------------------------------------- parsing

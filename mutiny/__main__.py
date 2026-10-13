@@ -1,4 +1,14 @@
 """mutiny <repo> --test "<command>" [--only path] [--workers N] [--max N]
+          [--diff-base REF] [--json PATH] [--repair [--pr gitlab|github]]
+mutiny repair <repo> --findings PATH [--pr gitlab|github [--live]]
+mutiny verify <repo> --findings PATH --mutant N --test-file PATH
+
+`--repair` turns findings into fixes: for every confirmed survivor the repair
+agent drafts a test, proves it passes on the code as written and fails on the
+mutant, and (with `--pr`) opens a pull or merge request carrying that proof.
+`verify` is the same proof on its own, for a test somebody else wrote, which is
+how a GitLab Duo agent or any other coding agent hands its work to mutiny to be
+checked rather than trusted.
 
 Two things change what this is rather than how fast it runs, and both are on
 whenever they can be.
@@ -32,7 +42,135 @@ from .execute import Target
 from . import container, engine, semantic
 
 
+def _repair_args(ap):
+    g = ap.add_argument_group("repair")
+    g.add_argument("--max-repairs", type=int, default=10,
+                   help="survivors to spend the model on, most valuable first")
+    g.add_argument("--repair-attempts", type=int, default=3)
+    g.add_argument("--repair-command", default="python3 {file}",
+                   help="how to run one generated test file; {file} is its path")
+    g.add_argument("--out", default="mutiny-out",
+                   help="where the proven tests, repair.json and PR.md go")
+    g.add_argument("--pr", choices=["gitlab", "github"], default=None,
+                   help="open a merge/pull request with the proven tests. A dry "
+                        "run (files and description written to --out, nothing "
+                        "sent) unless --live is also given")
+    g.add_argument("--live", action="store_true",
+                   help="really call the forge API. Needs a token")
+    g.add_argument("--base", default=os.getenv("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME")
+                   or os.getenv("CI_DEFAULT_BRANCH") or "main",
+                   help="branch the tests are proposed against")
+    g.add_argument("--mr", type=int, default=(int(os.environ["CI_MERGE_REQUEST_IID"])
+                   if os.getenv("CI_MERGE_REQUEST_IID", "").isdigit() else None),
+                   help="also comment the evidence on this merge/pull request")
+    g.add_argument("--push", action="store_true",
+                   help="hands-off: commit the tests onto --base instead of "
+                        "opening a separate change")
+
+
+def _do_repair(a, t, survivors, findings=None) -> int:
+    from . import repair, publish
+    writer = repair.writer_from_env()
+    if writer is None:
+        sys.stderr.write("repair needs a model: set MUTINY_LLM_BASE_URL (Ollama, "
+                         "llama.cpp) or MUTINY_LLM_API_KEY\n")
+        return 2
+    sys.stderr.write(f"repair: {len(survivors)} survivor(s), model {writer.model}\n")
+
+    def tick(i, m):
+        sys.stderr.write(f"  repairing {i}: {m.path}:{m.line} "
+                         f"{m.original} -> {m.mutated}\n")
+    checker = repair.Checker(t, command=a.repair_command)
+    run = repair.repair_all(survivors, t, writer, checker=checker,
+                            max_repairs=a.max_repairs,
+                            attempts=a.repair_attempts, progress=tick)
+    repair.write_out(run, a.out)
+    print(run.summary())
+    if a.pr or run.accepted:
+        try:
+            forge = publish.forge_from_env(a.pr, a.live, a.out)
+            where = publish.publish(run, forge, base=a.base, findings=findings,
+                                    mr=a.mr, mode="push" if a.push else "change")
+        except publish.PublishError as e:
+            sys.stderr.write(f"publish: {e}\n")
+            return 3
+        if where:
+            print(f"\n{'opened' if forge.kind != 'dry-run' else 'dry run, wrote'}: {where}")
+    return 0
+
+
+def repair_main(argv) -> int:
+    from . import repair
+    ap = argparse.ArgumentParser(prog="mutiny repair")
+    ap.add_argument("repo")
+    ap.add_argument("--findings", required=True, help="JSON from `mutiny --json`")
+    ap.add_argument("--test", default=None, help="the suite command; defaults to "
+                    "the one recorded in the findings")
+    ap.add_argument("--timeout", type=float, default=120.0)
+    _repair_args(ap)
+    a = ap.parse_args(argv)
+    import json
+    findings = json.load(open(a.findings, encoding="utf-8"))
+    cmd = shlex.split(a.test) if a.test else findings["test_command"]
+    t = Target(root=os.path.abspath(a.repo), test_command=cmd, timeout=a.timeout)
+    survivors = repair.load_findings(a.findings, t.root)
+    stale = len(findings.get("survivors", [])) - len(survivors)
+    if stale:
+        sys.stderr.write(f"repair: {stale} finding(s) skipped, their file has "
+                         "changed since they were found\n")
+    return _do_repair(a, t, survivors, findings)
+
+
+def verify_main(argv) -> int:
+    """Prove or refute one test against one survivor. Exit 0 only on proof."""
+    import json
+    from . import repair
+    ap = argparse.ArgumentParser(prog="mutiny verify")
+    ap.add_argument("repo")
+    ap.add_argument("--findings", required=True)
+    ap.add_argument("--mutant", required=True,
+                    help="index into the findings' survivors, or a mutant id")
+    ap.add_argument("--test-file", required=True,
+                    help="path of the test, relative to the repo")
+    ap.add_argument("--command", default="python3 {file}")
+    ap.add_argument("--timeout", type=float, default=120.0)
+    a = ap.parse_args(argv)
+    root = os.path.abspath(a.repo)
+    data = json.load(open(a.findings, encoding="utf-8"))
+    survivors = repair.load_findings(a.findings, root)
+    m = (survivors[int(a.mutant)] if a.mutant.isdigit() and int(a.mutant) < len(survivors)
+         else next((s for s in survivors if s.id == a.mutant), None))
+    if m is None:
+        print(json.dumps({"proven": False, "why": "no such survivor, or its file "
+                          "has changed since it was found"}))
+        return 2
+    src = open(os.path.join(root, a.test_file), encoding="utf-8").read()
+    why = repair.vet(src.split("_sys.path.insert(0, _p)", 1)[-1])
+    if why:
+        print(json.dumps({"proven": False, "why": f"rejected unread: {why}"}))
+        return 1
+    t = Target(root=root, test_command=data["test_command"], timeout=a.timeout)
+    checker = repair.Checker(t, command=a.command)
+    orig = [checker.run(a.test_file, src) for _ in range(2)]
+    mut = [checker.run(a.test_file, src, m) for _ in range(2)]
+    verdicts = [repair.kills(r) for r in mut]
+    proven = all(r.passed for r in orig) and all(ok for ok, _ in verdicts)
+    why = ("passes on the code as written and fails on the mutant, twice each"
+           if proven else
+           "fails on the code as written" if not all(r.passed for r in orig)
+           else next(w for ok, w in verdicts if not ok))
+    print(json.dumps({"proven": proven, "why": why, "mutant": m.id,
+                      "original_output": repair._tail(orig[0], 400),
+                      "mutant_output": repair._tail(mut[0], 800)}, indent=1))
+    return 0 if proven else 1
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "repair":
+        return repair_main(argv[1:])
+    if argv and argv[0] == "verify":
+        return verify_main(argv[1:])
     ap = argparse.ArgumentParser(prog="mutiny")
     ap.add_argument("repo")
     ap.add_argument("--test", required=True, help="command that runs the suite")
@@ -66,6 +204,18 @@ def main(argv=None):
                          "Nebius AI Cloud instance to run the mutants there.")
     ap.add_argument("--semantic-per-function", type=int, default=2,
                     dest="per_function")
+    ap.add_argument("--diff-base", metavar="REF", default=None,
+                    help="only mutate functions changed since this git ref, "
+                         "e.g. origin/main on a merge request")
+    ap.add_argument("--json", metavar="PATH", dest="json_out",
+                    help="write the confirmed survivors, with their source, "
+                         "for `mutiny repair` or an agent to pick up")
+    ap.add_argument("--repair", action="store_true",
+                    help="write and prove a killing test for each survivor")
+    ap.add_argument("--fail-under", type=float, default=None, metavar="PCT",
+                    help="exit 4 when the mutation score is below this, so a "
+                         "pipeline can gate a merge on it")
+    _repair_args(ap)
     a = ap.parse_args(argv)
 
     t = Target(root=os.path.abspath(a.repo),
@@ -113,18 +263,29 @@ def main(argv=None):
             # Not an error when it was never asked for, and not a silence when
             # it was: an operator who typed --semantic and got AST mutants has
             # to be told, or they will read the score as covering both.
-            note = ("--semantic needs MUTINY_LLM_API_KEY, and MUTINY_LLM_BASE_URL "
-                    "for anything but Nebius. Running the operator mutants alone.\n"
+            note = ("--semantic needs a model: MUTINY_LLM_BASE_URL for a local "
+                    "server (Ollama, llama.cpp), or MUTINY_LLM_API_KEY for a "
+                    "hosted one. Running the operator mutants alone.\n"
                     if a.semantic else
-                    "semantic mutants: off, no MUTINY_LLM_API_KEY set\n")
+                    "semantic mutants: off, no MUTINY_LLM_BASE_URL or "
+                    "MUTINY_LLM_API_KEY set\n")
             sys.stderr.write(note)
         else:
             sys.stderr.write(f"semantic mutants: yes, {m.model} via "
                              f"{m.base_url}\n")
             proposer = semantic.hook(m, per_function=a.per_function)
 
+    keep = None
+    if a.diff_base:
+        from . import scope
+        changed = scope.changed_lines(t.root, a.diff_base)
+        sys.stderr.write(f"scope: {sum(len(v) for v in changed.values())} changed "
+                         f"line(s) in {len(changed)} file(s) since {a.diff_base}\n")
+        keep = scope.keeper(changed)
+
     r = engine.run(t, workers=a.workers, max_mutants=a.max_mutants,
-                   executor_factory=factory, semantic=proposer, progress=tick)
+                   executor_factory=factory, semantic=proposer, progress=tick,
+                   keep=keep)
     sys.stderr.write("\r" + " " * 40 + "\r")
 
     print(r.summary())
@@ -140,11 +301,25 @@ def main(argv=None):
     for path, why in r.skipped:
         print(f"  skipped {path}: {why}")
 
+    findings = None
+    if a.json_out:
+        from .repair import dump_findings
+        findings = dump_findings(r, t, a.json_out)
+        print(f"\nwrote {a.json_out}")
     if a.html:
         from .report import render
         render(r, t, a.html)
         print(f"\nwrote {a.html}")
-    return 0
+    code = 0
+    if a.repair and r.survived:
+        print()
+        code = _do_repair(a, t, [v.mutant for v in r.survived], findings
+                          or {"killed": len(r.killed), "survived": len(r.survived)})
+    if a.fail_under is not None and r.viable and r.score * 100 < a.fail_under:
+        print(f"\nmutation score {r.score * 100:.0f}% is under the "
+              f"{a.fail_under:.0f}% this pipeline requires")
+        return code or 4
+    return code
 
 
 if __name__ == "__main__":

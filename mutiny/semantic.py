@@ -41,8 +41,11 @@ them in a row, is not asked again at all: rediscovering the same dead endpoint
 once per function is how a run spends five hours to produce the same report it
 would have produced in one.
 
-Configuration is environment only, and the default model is Nemotron on Nebius
-Token Factory, which is where this is meant to run.
+Configuration is environment only. The default is Gemma 4 on your own machine
+through Ollama, on CPU, because a tool that reads your source should not need to
+send it anywhere: `MUTINY_LLM_BASE_URL` points it at any other OpenAI-compatible
+endpoint (llama.cpp, vLLM, Vertex AI, Nebius Token Factory) and
+`MUTINY_LLM_MODEL` picks the model.
 """
 import ast
 import http.client
@@ -55,13 +58,15 @@ import urllib.request
 
 from .mutate import Mutant
 
-# Nebius Token Factory speaks the OpenAI chat-completions protocol, so the same
-# code reaches a local Ollama, a self-hosted vLLM, or anything else that does.
-# The default is the endpoint and the model this is built for: pointing it
-# somewhere else is one environment variable, and pointing it nowhere leaves the
-# AST mutants, which is the whole tool minus this file.
-DEFAULT_BASE_URL = "https://api.studio.nebius.com/v1"
-DEFAULT_MODEL = "nvidia/Llama-3_3-Nemotron-Super-49B-v1"
+# Everything here speaks the OpenAI chat-completions protocol, so the same code
+# reaches a local Ollama or llama.cpp server, a self-hosted vLLM, Vertex AI's
+# OpenAI-compatible endpoint, or a hosted API. The default is Gemma 4 E2B under
+# Ollama on the machine running the suite: small enough for a CPU, and private
+# by construction. Pointing it somewhere else is one environment variable, and
+# pointing it nowhere leaves the AST mutants, which is the whole tool minus this
+# file.
+DEFAULT_BASE_URL = "http://localhost:11434/v1"
+DEFAULT_MODEL = "gemma4:e2b"
 
 SYSTEM = """\
 You write plausible wrong implementations of Python functions, for mutation \
@@ -158,8 +163,13 @@ def _splice(source: str, node, replacement: str) -> str:
     return "".join(lines[:node.lineno - 1]) + body + "\n" + tail
 
 
-class SemanticMutator:
-    """One call per function, against any OpenAI-compatible chat endpoint.
+class ChatEndpoint:
+    """One OpenAI-compatible chat endpoint, and how it fails in the real world.
+
+    Shared by the two things in this project that talk to a model: the mutator
+    below, which proposes wrong implementations, and the repair agent in
+    `repair.py`, which writes the test that catches one. Both want the same
+    transport and the same failure policy, and neither should have its own.
 
     Three things here exist because of how this fails in the real world rather
     than how it works when it works.
@@ -169,7 +179,7 @@ class SemanticMutator:
     model too slow for the budget, and retrying either buys nothing while
     spending the run's time once per function in the repo.
 
-    `give_up_after` is the other half of the same thought. The mutator is bound
+    `give_up_after` is the other half of the same thought. The client is bound
     once per run, so a rejected key or an endpoint that is not there would
     otherwise be rediscovered once per function: a repo with two hundred
     functions and a ninety second timeout waits five hours to learn the same
@@ -271,6 +281,41 @@ class SemanticMutator:
             asked = fallback
         return max(0.0, min(asked, self.max_backoff))
 
+    def chat(self, messages: list, *, json_mode: bool = False,
+             temperature: float | None = None, max_tokens: int | None = None) -> str:
+        """Send one conversation, return the text of the answer.
+
+        The same refusal and empty-answer handling as the mutator: an answer
+        with no content is the endpoint failing to answer, not an answer.
+        """
+        if self._dead is not None:
+            raise ModelUnavailable(
+                f"not asking again this run, the endpoint failed "
+                f"{self.give_up_after} times in a row ({self._dead})")
+        payload = {"model": self.model,
+                   "temperature": self.temperature if temperature is None
+                   else temperature,
+                   "messages": messages}
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        if max_tokens:
+            payload["max_tokens"] = max_tokens
+        body = self._post(payload)
+        try:
+            message = body["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as e:
+            self._fail(f"answer was not in the protocol: {e}")
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise ModelUnavailable(
+                "the answer carried no content, which is a refusal or a reply "
+                "that was all reasoning and no answer")
+        return content
+
+
+class SemanticMutator(ChatEndpoint):
+    """One call per function: the plausible wrong implementations of it."""
+
     def propose(self, code: str, path: str, count: int) -> list:
         """Ask for `count` wrong versions. Returns [{"why", "code"}, ...]."""
         if self._dead is not None:
@@ -328,8 +373,8 @@ def _strip_fence(text: str) -> str:
 def _extract_json(content: str) -> dict:
     """The object the model meant, allowing for how models actually answer.
 
-    JSON mode is asked for and Nebius honours it, but the default model here is
-    a reasoning model: left to itself it writes its thinking first, in a
+    JSON mode is asked for and most endpoints honour it, but reasoning models
+    (Gemma 4 with thinking on, Nemotron, Qwen) are another matter: left to itself it writes its thinking first, in a
     `<think>` block, and the object after it. Parsing the whole string then
     fails on the first `<` and every semantic mutant in the file is lost to
     punctuation that was never part of the answer.
@@ -361,20 +406,31 @@ def _extract_json(content: str) -> dict:
     raise ValueError("no JSON object anywhere in the answer")
 
 
-def from_env() -> SemanticMutator | None:
-    """A mutator, or None when there is no key.
+def endpoint_settings() -> dict | None:
+    """Where the model is, from the environment, or None when nowhere.
 
-    None is not a failure. Without a key this tool still does everything it
+    A key alone means a hosted endpoint at the default URL. A base URL alone
+    means a local server, which wants no key: Ollama and llama.cpp accept any
+    bearer token, so "local" is sent rather than nothing.
+    """
+    key = os.getenv("MUTINY_LLM_API_KEY")
+    base = os.getenv("MUTINY_LLM_BASE_URL")
+    if not key and not base:
+        return None
+    return {"base_url": base or DEFAULT_BASE_URL,
+            "api_key": key or "local",
+            "model": os.getenv("MUTINY_LLM_MODEL", DEFAULT_MODEL)}
+
+
+def from_env() -> SemanticMutator | None:
+    """A mutator, or None when no model is configured.
+
+    None is not a failure. Without a model this tool still does everything it
     claims except this file, and returning a mutator that quietly produces
     nothing would make a run look complete when a third of it never happened.
     """
-    key = os.getenv("MUTINY_LLM_API_KEY")
-    if not key:
-        return None
-    return SemanticMutator(
-        base_url=os.getenv("MUTINY_LLM_BASE_URL", DEFAULT_BASE_URL),
-        api_key=key,
-        model=os.getenv("MUTINY_LLM_MODEL", DEFAULT_MODEL))
+    cfg = endpoint_settings()
+    return SemanticMutator(**cfg) if cfg else None
 
 
 def generate_semantic(source: str, path: str = "<unknown>", *, mutator=None,
