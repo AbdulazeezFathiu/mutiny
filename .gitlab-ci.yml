@@ -94,12 +94,12 @@ mutiny:mr:shop:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   variables:
     TARGET: examples/shop
+    GIT_DEPTH: "0"          # the merge request's diff base must be in the clone
   script:
-    - git fetch -q --depth=100 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
     - >
       python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
       --no-docker --workers 4
-      --diff-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      --diff-base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
       --json mutiny-findings.json --html mutiny-report.html
       --fail-under "$MUTINY_MIN_SCORE"
 
@@ -110,13 +110,13 @@ mutiny:mr:self:
       changes: [mutiny/**/*.py]
   variables:
     TARGET: "."
+    GIT_DEPTH: "0"
   script:
-    - git fetch -q --depth=100 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
     - >
       python3 -m mutiny . --test "python3 tests/test_units.py"
       --only mutiny/mutate.py --only mutiny/execute.py --only mutiny/engine.py
       --no-docker --workers 4
-      --diff-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      --diff-base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
       --json mutiny-findings.json --html mutiny-report.html
       --fail-under "$MUTINY_MIN_SCORE"
 

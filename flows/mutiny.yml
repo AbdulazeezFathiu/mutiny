@@ -94,7 +94,8 @@ definition:
           Steps:
           1. Find the merge request IID in the goal. Call get_merge_request with
              project_id {{project_id}} to learn its source and target branches.
-          2. run_command: git fetch --depth=100 origin <target_branch>
+          2. run_command:
+             git fetch origin +refs/heads/<target_branch>:refs/remotes/origin/<target_branch>
           3. Find the mutiny settings in AGENTS.md (target directory and test
              command). If there are none, use target "." and test command
              "python3 -m pytest -q -x".
