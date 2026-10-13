@@ -1,3 +1,8 @@
+# Archived: submission copy for Nebius x NVIDIA (not being entered)
+
+Kept for the record. The plan of 13 Oct 2026 dropped this event to focus on
+GitLab and the Gemma 4 paper track; see docs/SUBMISSION-GITLAB.md.
+
 # Submission copy, Nebius x NVIDIA Global AI Hackathon
 
 Track: **Coding and Agentic Engineering**. Deadline **30 October 2026, 10:00

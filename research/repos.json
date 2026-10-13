@@ -1,0 +1,26 @@
+{
+ "python-slugify": {
+  "url": "https://github.com/un33k/python-slugify",
+  "commit": "54d81f63dfe1e5a35a726d212ee9f4fd5e2b3233",
+  "test": "{python} -m pytest -q -x -p no:cacheprovider",
+  "only": ["slugify/*.py"]
+ },
+ "python-semver": {
+  "url": "https://github.com/python-semver/python-semver",
+  "commit": "84561d55265c2cba6f5df0d341d6e967ce20e082",
+  "test": "{python} -m pytest -q -x -p no:cacheprovider -o addopts= tests",
+  "only": ["src/semver/*.py"]
+ },
+ "python-tabulate": {
+  "url": "https://github.com/astanin/python-tabulate",
+  "commit": "268615a5c27dc40e5c22454c07b44d5c50410da0",
+  "test": "{python} -m pytest -q -x -p no:cacheprovider test",
+  "only": ["tabulate/*.py"]
+ },
+ "inflection": {
+  "url": "https://github.com/jpvanhal/inflection",
+  "commit": "88eefaacf7d0caaa701af7c8ab2d0ab3f17086f1",
+  "test": "{python} -m pytest -q -x -p no:cacheprovider test_inflection.py",
+  "only": ["inflection/*.py"]
+ }
+}

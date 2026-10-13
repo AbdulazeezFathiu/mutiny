@@ -1,0 +1,288 @@
+"""Turn results/*.jsonl into the tables and figures in docs/paper/.
+
+Every episode is one surviving mutant, one seed, one condition. The unit of
+resampling for confidence intervals is the mutant (cluster bootstrap over
+mutants, seeds kept together), because seeds of the same mutant are not
+independent draws.
+
+Definitions, all from execution, none from a model's say-so:
+
+  repaired      a draft passed on the original twice and failed on the mutant
+                twice, in fresh copies
+  first-try     repaired by the first draft (what a no-feedback agent gets)
+  theatre rate  among drafts that passed on the original, the share that also
+                passed on the mutant: tests a "run it and see it is green"
+                check would accept, which test nothing the mutant changed
+  killable      some draft, under any seed or condition, killed the mutant;
+                a lower bound on the mutants that are not equivalent
+"""
+import json
+import os
+import random
+from collections import Counter, defaultdict
+
+OUTCOMES = ["rejected", "errored_on_original", "failed_on_original",
+            "survived_mutant", "proven"]
+LABELS = {"rejected": "rejected unread", "errored_on_original": "could not run",
+          "failed_on_original": "wrong about the code",
+          "survived_mutant": "passes, catches nothing", "proven": "proven"}
+
+
+def load(results_dir):
+    eps = []
+    for name in sorted(os.listdir(results_dir)):
+        if name.endswith(".jsonl"):
+            for line in open(os.path.join(results_dir, name)):
+                line = line.strip()
+                if line:
+                    eps.append(json.loads(line))
+    return eps
+
+
+def boot(values_by_cluster, stat, n=2000, seed=7):
+    """Percentile CI of `stat` over clusters resampled with replacement."""
+    keys = list(values_by_cluster)
+    if not keys:
+        return (float("nan"),) * 3
+    rng = random.Random(seed)
+    point = stat([v for k in keys for v in values_by_cluster[k]])
+    sims = []
+    for _ in range(n):
+        pick = [rng.choice(keys) for _ in keys]
+        vals = [v for k in pick for v in values_by_cluster[k]]
+        sims.append(stat(vals))
+    sims.sort()
+    return point, sims[int(0.025 * n)], sims[int(0.975 * n) - 1]
+
+
+def rate(vals):
+    vals = [v for v in vals if v is not None]
+    return sum(vals) / len(vals) if vals else float("nan")
+
+
+def summarise(eps):
+    """{(condition, repo or 'all'): metrics}"""
+    out = {}
+    groups = defaultdict(list)
+    for e in eps:
+        groups[(e["condition"], e["repo"])].append(e)
+        groups[(e["condition"], "all")].append(e)
+    killable = defaultdict(bool)
+    for e in eps:
+        killable[(e["repo"], e["mutant_id"])] |= e["status"] == "killed"
+    for key, es in sorted(groups.items()):
+        by_m = defaultdict(list)
+        for e in es:
+            by_m[(e["repo"], e["mutant_id"])].append(e)
+
+        def per(f):
+            return {k: [f(e) for e in v] for k, v in by_m.items()}
+        repaired = boot(per(lambda e: e["status"] == "killed"), rate)
+        first = boot(per(lambda e: bool(e["drafts"]) and e["drafts"][0]["result"] == "proven"), rate)
+
+        def theatre_vals(e):
+            passing = [d for d in e["drafts"] if d["result"] in ("proven", "survived_mutant")]
+            return [d["result"] == "survived_mutant" for d in passing]
+        th = boot({k: [x for e in v for x in theatre_vals(e)] for k, v in by_m.items()}, rate)
+
+        def first_green(e):
+            for d in e["drafts"]:
+                if d["result"] in ("proven", "survived_mutant"):
+                    return d["result"] == "survived_mutant"
+            return None
+        weak = boot(per(first_green), rate)
+        seeds = defaultdict(list)
+        for e in es:
+            seeds[e["seed"]].append(e["status"] == "killed")
+        per_seed = [rate(v) for _, v in sorted(seeds.items())]
+        mean = sum(per_seed) / len(per_seed)
+        sd = (sum((x - mean) ** 2 for x in per_seed) / (len(per_seed) - 1)) ** 0.5 \
+            if len(per_seed) > 1 else 0.0
+        kill_n = sum(1 for m in by_m if killable[m])
+        drafts = Counter(d["result"] for e in es for d in e["drafts"])
+        by_attempt = defaultdict(Counter)
+        for e in es:
+            for d in e["drafts"]:
+                by_attempt[d["attempt"]][d["result"]] += 1
+        secs = sorted(e["seconds"] for e in es)
+        toks = [e["tokens"]["prompt"] + e["tokens"]["completion"] for e in es if e.get("tokens")]
+        repaired_eps = [e for e in es if e["status"] == "killed"]
+        out[key] = {
+            "episodes": len(es), "mutants": len(by_m), "seeds": len(seeds),
+            "repaired": repaired, "first_try": first, "theatre": th,
+            "weak_check_false_accept": weak,
+            "per_seed": per_seed, "seed_mean": mean, "seed_sd": sd,
+            "killable_lower_bound": kill_n,
+            "repaired_of_killable": (sum(e["status"] == "killed" for e in es
+                                         if killable[(e["repo"], e["mutant_id"])])
+                                     / max(1, sum(1 for e in es
+                                                  if killable[(e["repo"], e["mutant_id"])]))),
+            "drafts": dict(drafts), "by_attempt": {k: dict(v) for k, v in by_attempt.items()},
+            "median_seconds": secs[len(secs) // 2] if secs else None,
+            "mean_tokens": sum(toks) / len(toks) if toks else None,
+            "mean_attempts_when_repaired": (sum(e["attempts"] for e in repaired_eps)
+                                            / len(repaired_eps)) if repaired_eps else None,
+            "by_kind": {k: rate([e["status"] == "killed" for e in es if e["kind"] == k])
+                        for k in sorted({e["kind"] for e in es})},
+        }
+    return out
+
+
+def pct(x):
+    return "n/a" if x != x else f"{x * 100:.0f}%"
+
+
+def ci(t):
+    return f"{pct(t[0])} [{pct(t[1])}, {pct(t[2])}]"
+
+
+def tables(summary, mutation, repos):
+    lines = ["## Mutation runs (pinned commits, confirm=2)", "",
+             "| library | commit | runnable | killed | survived | flaky | score | wall s |",
+             "|---|---|---|---|---|---|---|---|"]
+    for name, m in mutation.items():
+        lines.append(f"| {name} | `{repos[name]['commit'][:10]}` | {m['killed'] + m['survived']} | "
+                     f"{m['killed']} | {m['survived']} | {m['flaky']} | {m['score']:.1%} | "
+                     f"{m['seconds']:.0f} |")
+    for cond in sorted({k[0] for k in summary}):
+        lines += ["", f"## Repair, condition `{cond}`", "",
+                  "| library | mutants x seeds | repaired [95% CI] | first draft | "
+                  "theatre rate | weak-check false accept | per-seed | median s/episode |",
+                  "|---|---|---|---|---|---|---|---|"]
+        for (c, repo), s in sorted(summary.items(), key=lambda kv: (kv[0][1] == "all", kv[0][1])):
+            if c != cond:
+                continue
+            lines.append(
+                f"| {'**all**' if repo == 'all' else repo} | {s['mutants']} x {s['seeds']} | "
+                f"{ci(s['repaired'])} | {ci(s['first_try'])} | {ci(s['theatre'])} | "
+                f"{ci(s['weak_check_false_accept'])} | "
+                f"{', '.join(pct(x) for x in s['per_seed'])} | {s['median_seconds']} |")
+        alls = summary.get((cond, "all"))
+        if alls:
+            lines += ["", "Draft outcomes by attempt (all libraries):", "",
+                      "| attempt | " + " | ".join(LABELS[o] for o in OUTCOMES) + " |",
+                      "|---|" + "---|" * len(OUTCOMES)]
+            for att, c in sorted(alls["by_attempt"].items()):
+                lines.append(f"| {att} | " + " | ".join(str(c.get(o, 0)) for o in OUTCOMES) + " |")
+            lines += ["", "Repair rate by mutant kind: " + ", ".join(
+                f"{k} {pct(v)}" for k, v in alls["by_kind"].items()),
+                f"Mutants killable by some draft (lower bound on non-equivalent): "
+                f"{alls['killable_lower_bound']} of {alls['mutants']}; repair rate on "
+                f"those: {pct(alls['repaired_of_killable'])}.",
+                f"Mean attempts when repaired: {alls['mean_attempts_when_repaired']}; "
+                f"mean tokens per episode: {alls['mean_tokens']}."]
+    return "\n".join(lines) + "\n"
+
+
+def figures(summary, out_dir):
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print("matplotlib not installed, skipping figures")
+        return []
+    made = []
+    conds = sorted({k[0] for k in summary})
+    repos = sorted({k[1] for k in summary if k[1] != "all"}) + ["all"]
+    # Figure 1: repair rate vs first-draft rate per library, 95% CIs.
+    fig, ax = plt.subplots(figsize=(7, 3.4))
+    width = 0.38
+    for i, (metric, label, colour) in enumerate([
+            ("first_try", "first draft only", "#9aa5b1"),
+            ("repaired", "with execution feedback (3 drafts)", "#3d5a80")]):
+        xs, ys, lo, hi = [], [], [], []
+        for j, r in enumerate(repos):
+            s = summary.get(("full", r))
+            if not s:
+                continue
+            p, a, b = s[metric]
+            xs.append(j + (i - 0.5) * width)
+            ys.append(p)
+            lo.append(p - a)
+            hi.append(b - p)
+        ax.bar(xs, ys, width, yerr=[lo, hi], capsize=3, label=label, color=colour)
+    ax.set_xticks(range(len(repos)))
+    ax.set_xticklabels(repos, fontsize=8)
+    ax.set_ylabel("survivors killed by a proven test")
+    ax.set_ylim(0, 1)
+    ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    ax.legend(fontsize=8, frameon=False)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout()
+    p = os.path.join(out_dir, "fig1_repair_rate.png")
+    fig.savefig(p, dpi=160)
+    made.append(p)
+    plt.close(fig)
+    # Figure 2: what drafts do, by attempt (all libraries, full condition).
+    s = summary.get(("full", "all"))
+    if s:
+        fig, ax = plt.subplots(figsize=(7, 3.0))
+        colours = {"rejected": "#c9ccd1", "errored_on_original": "#e0b26b",
+                   "failed_on_original": "#d1745f", "survived_mutant": "#8e6bbf",
+                   "proven": "#3d5a80"}
+        atts = sorted(s["by_attempt"])
+        left = [0] * len(atts)
+        for o in OUTCOMES:
+            vals = []
+            for a in atts:
+                c = s["by_attempt"][a]
+                vals.append(c.get(o, 0) / max(1, sum(c.values())))
+            ax.barh([f"draft {a}" for a in atts], vals, left=left, color=colours[o],
+                    label=LABELS[o])
+            left = [l + v for l, v in zip(left, vals)]
+        ax.invert_yaxis()
+        ax.set_xlim(0, 1)
+        ax.xaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+        ax.legend(fontsize=7, ncol=3, frameon=False, loc="upper center",
+                  bbox_to_anchor=(0.5, -0.18))
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+        p = os.path.join(out_dir, "fig2_draft_outcomes.png")
+        fig.savefig(p, dpi=160)
+        made.append(p)
+        plt.close(fig)
+    if len(conds) > 1:
+        fig, ax = plt.subplots(figsize=(5, 3))
+        for k, c in enumerate(conds):
+            s = summary.get((c, "all"))
+            if s:
+                p, a, b = s["repaired"]
+                ax.errorbar([k], [p], yerr=[[p - a], [b - p]], fmt="o", capsize=4,
+                            color="#3d5a80")
+        ax.set_xticks(range(len(conds)))
+        ax.set_xticklabels(conds)
+        ax.set_ylim(0, 1)
+        ax.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+        ax.set_ylabel("repaired")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+        p = os.path.join(out_dir, "fig3_context_ablation.png")
+        fig.savefig(p, dpi=160)
+        made.append(p)
+        plt.close(fig)
+    return made
+
+
+def main(paths, repos):
+    out_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "docs", "paper")
+    os.makedirs(out_dir, exist_ok=True)
+    mutation = {}
+    for name in repos:
+        f = os.path.join(paths["findings"], f"{name}.json")
+        if os.path.exists(f):
+            d = json.load(open(f))
+            mutation[name] = {k: d[k] for k in ("killed", "survived", "errored", "flaky",
+                                                "score", "seconds")}
+    eps = load(paths["results"]) if os.path.isdir(paths["results"]) else []
+    summary = summarise(eps)
+    md = tables(summary, mutation, repos)
+    with open(os.path.join(out_dir, "RESULTS.md"), "w") as f:
+        f.write("# Results (generated by research/analyze.py, do not edit)\n\n" + md)
+    with open(os.path.join(out_dir, "summary.json"), "w") as f:
+        json.dump({"mutation": mutation,
+                   "repair": {f"{c}/{r}": v for (c, r), v in summary.items()}}, f, indent=1)
+    made = figures(summary, out_dir)
+    print(md)
+    print("figures:", ", ".join(made) if made else "none")
