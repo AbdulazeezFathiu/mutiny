@@ -263,6 +263,74 @@ def test_the_flow_prompts_match_their_components():
     print("PASS the flow's prompts use only their own inputs and tools, raise "
           "run_command's timeout, and survive a get_merge_request 404")
 
+# Runs every test_ function in the demo shop's tests without pytest, and with
+# MUTINY_TRACE set records which lines of shop/refunds.py executed.
+RUN_SHOP_TESTS = r"""
+import importlib, os, sys
+sys.path.insert(0, os.getcwd())
+hit = set()
+def tracer(frame, event, arg):
+    if frame.f_code.co_filename.endswith(os.path.join("shop", "refunds.py")):
+        hit.add(frame.f_lineno)
+    return tracer
+if os.getenv("MUTINY_TRACE"):
+    sys.settrace(tracer)
+for name in ("tests.test_shop", "tests.test_cancel"):
+    mod = importlib.import_module(name)
+    for k in sorted(vars(mod)):
+        if k.startswith("test_"):
+            getattr(mod, k)()
+sys.settrace(None)
+if os.getenv("MUTINY_TRACE"):
+    print(sorted(hit))
+"""
+
+
+def test_the_demo_merge_request_is_fully_covered_and_hides_the_line_25_flip():
+    # The video opens on this merge request: green, 100% line coverage, and
+    # mutiny shows that line 25's `return False -> return True` (any customer
+    # can cancel anyone's order) passes every test.
+    import ast
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "demo_mr", os.path.join(ROOT, "scripts", "demo_mr.py"))
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    d = os.path.join(tempfile.mkdtemp(prefix="mutiny-demo-"), "shop")
+    _ROOTS.append(os.path.dirname(d))
+    demo.build_local(d)
+    src = open(os.path.join(d, "shop", "refunds.py"), encoding="utf-8").read()
+    assert src.splitlines()[24].strip() == "return False", src.splitlines()[24]
+    tree = ast.parse(src)
+    docstrings = {n.body[0].lineno for n in ast.walk(tree)
+                  if isinstance(n, (ast.FunctionDef, ast.Module)) and n.body
+                  and isinstance(n.body[0], ast.Expr)
+                  and isinstance(getattr(n.body[0], "value", None), ast.Constant)}
+    statements = {n.lineno for n in ast.walk(tree) if isinstance(n, ast.stmt)} - docstrings
+    # Module-level lines run at import, before the tracer can see them.
+    body = {ln for n in tree.body if isinstance(n, ast.FunctionDef)
+            for ln in statements if n.lineno < ln <= n.end_lineno}
+    out = subprocess.run([sys.executable, "-c", RUN_SHOP_TESTS], cwd=d,
+                         capture_output=True, text=True,
+                         env={**os.environ, "MUTINY_TRACE": "1"})
+    assert out.returncode == 0, out.stderr
+    hit = set(json.loads(out.stdout.strip().splitlines()[-1]))
+    assert body <= hit, f"lines never run by the tests: {sorted(body - hit)}"
+    findings = os.path.join(os.path.dirname(d), "findings.json")
+    run = subprocess.run(
+        [sys.executable, "-m", "mutiny", d, "--test",
+         f"{sys.executable} -c '{RUN_SHOP_TESTS}'", "--no-docker", "--no-semantic",
+         "--diff-base", "HEAD~1", "--json", findings, "--fail-under", "60"],
+        cwd=ROOT, capture_output=True, text=True, timeout=600)
+    assert run.returncode == 4, (run.returncode, run.stdout[-800:], run.stderr[-800:])
+    data = json.load(open(findings))
+    flips = [x for x in data["survivors"] if x["path"] == "shop/refunds.py"
+             and x["line"] == 25 and x["original"] == "False" and x["mutated"] == "True"]
+    assert flips, [(x["line"], x["original"], x["mutated"]) for x in data["survivors"]]
+    assert data["score"] < 0.60, data["score"]
+    print(f"PASS the demo MR runs every line of can_cancel, yet line 25 "
+          f"False -> True survives (score {data['score']:.0%}, gate fails)")
+
 def test_repair_order_puts_guards_first():
     d = tree()
     from mutiny.mutate import generate
