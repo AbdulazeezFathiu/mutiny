@@ -1,0 +1,248 @@
+# mutiny on GitLab: every merge request is mutation tested on what it changed,
+# the gaps are posted on the MR and drawn on its diff, the repair agent writes
+# and proves the tests that close them, the score gates the merge, and main
+# deploys a live board to Google Cloud Run.
+#
+#   plan      scheduled run files an issue for what the agent could not fix
+#   create    repair agent (or the GitLab Duo flow in flows/) commits proven tests
+#   verify    suites + mutiny on the MR diff
+#   package   wheel built every main pipeline, published on tags
+#   secure    SAST + secret detection; survivors in guard code tagged critical
+#   release   Cloud Run deploy tracked as the production environment
+#   configure Workload Identity Federation, infra as scripts in deploy/gcp
+#   monitor   board smoke test, score history, falling-score alert
+#   govern    --fail-under score policy blocks weak merges; flows validated
+#
+# Variables (Settings > CI/CD > Variables), all optional, each gates one job:
+#   MUTINY_GITLAB_TOKEN  project access token (api, Developer) so the repair job
+#                        can push tests / comment; without it repairs are dry runs
+#   MUTINY_LLM_BASE_URL  OpenAI-compatible endpoint for the repair agent, e.g.
+#                        the Gemma 4 service in deploy/gcp/model
+#   GCP_*                see deploy/gcp/README.md; without them no deploy
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages: [test, mutate, repair, package, deploy, monitor, plan]
+
+variables:
+  PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
+  MUTINY_MIN_SCORE: "60"          # govern: merge requests below this fail
+  MUTINY_MAX_REPAIRS: "5"
+  GCP_REGION: europe-west1
+
+default:
+  image: python:3.12
+  interruptible: true
+  cache:
+    key: pip
+    paths: [.cache/pip]
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  # Validates agents/ and flows/ against the AI Catalog schemas on every
+  # pipeline, and publishes them to the AI Catalog when a tag is pushed.
+  - component: $CI_SERVER_FQDN/components/ai-catalog/catalog-sync@0.0.32
+    inputs:
+      enable_in_project: "false"
+      flow_triggers: "[mention, assign_reviewer, merge_request]"
+
+# ------------------------------------------------------------------- verify
+
+suites:
+  stage: test
+  script:
+    - python3 tests/test_units.py
+    - python3 tests/test_semantic.py
+    - python3 tests/test_endpoint.py
+    - python3 tests/test_report.py
+    - python3 tests/test_repair.py
+    - python3 tests/test_gitlab.py
+
+ground-truth:
+  stage: test
+  script:
+    - python3 tests/test_correctness.py
+    - python3 tests/test_sandbox.py
+
+.mutiny:
+  stage: mutate
+  before_script:
+    - pip install -q pytest
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths: [mutiny-findings.json, mutiny-report.html]
+    reports:
+      codequality: gl-code-quality.json
+  after_script:
+    - test -f mutiny-findings.json && python3 -m mutiny.gitlab codequality mutiny-findings.json gl-code-quality.json "$TARGET" || echo "[]" > gl-code-quality.json
+
+# The merge request: only the functions it touched. Two targets: the demo
+# shop, and mutiny itself, because its own suite has to survive its own medicine.
+mutiny:mr:shop:
+  extends: .mutiny
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    TARGET: examples/shop
+  script:
+    - git fetch -q --depth=100 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - >
+      python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
+      --no-docker --workers 4
+      --diff-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      --json mutiny-findings.json --html mutiny-report.html
+      --fail-under "$MUTINY_MIN_SCORE"
+
+mutiny:mr:self:
+  extends: .mutiny
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [mutiny/**/*.py]
+  variables:
+    TARGET: "."
+  script:
+    - git fetch -q --depth=100 origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - >
+      python3 -m mutiny . --test "python3 tests/test_units.py"
+      --only mutiny/mutate.py --only mutiny/execute.py --only mutiny/engine.py
+      --no-docker --workers 4
+      --diff-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+      --json mutiny-findings.json --html mutiny-report.html
+      --fail-under "$MUTINY_MIN_SCORE"
+
+# Main: the whole demo target, for the board and the score history.
+mutiny:main:
+  extends: .mutiny
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    TARGET: examples/shop
+  script:
+    - >
+      python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
+      --no-docker --workers 4 --json mutiny-findings.json --html mutiny-report.html
+
+# ------------------------------------------------------------------- create
+
+# Hands-off: the repair agent writes a test per survivor, proves it passes on
+# the code as written and fails on the mutant, and commits the proven ones onto
+# the merge request's own branch. That commit re-runs this pipeline, which now
+# scores higher and clears the gate. Commits by mutiny never trigger a repair.
+mutiny:repair:
+  stage: repair
+  needs:
+    - job: "mutiny:mr:shop"
+      artifacts: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_COMMIT_MESSAGE =~ /^mutiny:/
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $MUTINY_LLM_BASE_URL
+      when: always
+  before_script:
+    - pip install -q pytest
+  script:
+    - export LIVE=$([ -n "$MUTINY_GITLAB_TOKEN" ] && echo --live)
+    - >
+      python3 -m mutiny repair examples/shop --findings mutiny-findings.json
+      --max-repairs "$MUTINY_MAX_REPAIRS" --out mutiny-out
+      --pr gitlab $LIVE --push --base "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      --mr "$CI_MERGE_REQUEST_IID"
+  artifacts:
+    when: always
+    paths: [mutiny-out/]
+
+# Opt-in per merge request with the label `mutiny:hands-off`: once the
+# pipeline on the agent's commit is green, merge without a human.
+auto-merge:
+  stage: plan
+  image: python:3.12-slim
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /mutiny:hands-off/ && $MUTINY_GITLAB_TOKEN
+  script:
+    - >
+      python3 -c "import os; from mutiny.publish import GitLab;
+      print(GitLab(os.environ['CI_PROJECT_ID'], os.environ['MUTINY_GITLAB_TOKEN'],
+      os.environ['CI_API_V4_URL']).auto_merge(int(os.environ['CI_MERGE_REQUEST_IID'])))"
+
+# ------------------------------------------------------------------ package
+
+wheel:
+  stage: package
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+  script:
+    - pip install -q build twine
+    - python3 -m build
+    - >
+      if [ -n "$CI_COMMIT_TAG" ]; then
+      TWINE_USERNAME=gitlab-ci-token TWINE_PASSWORD="$CI_JOB_TOKEN"
+      python3 -m twine upload --repository-url "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/pypi" dist/*;
+      fi
+  artifacts:
+    paths: [dist/]
+
+# ------------------------------------------------- release / configure (GCP)
+
+deploy:board:
+  stage: deploy
+  image: google/cloud-sdk:slim
+  needs: ["mutiny:main"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT && $GCP_WIF_PROVIDER
+  id_tokens:
+    GCP_ID_TOKEN:
+      aud: https://iam.googleapis.com/projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/$GCP_WIF_POOL/providers/$GCP_WIF_PROVIDER
+  environment:
+    name: production
+    url: $BOARD_URL
+  script:
+    - deploy/gcp/wif-login.sh
+    - BOARD_URL=$(deploy/gcp/deploy.sh mutiny-findings.json "" mutiny-report.html | tail -1)
+    - echo "BOARD_URL=$BOARD_URL" > deploy.env
+  artifacts:
+    reports:
+      dotenv: deploy.env
+
+# ------------------------------------------------------------------ monitor
+
+monitor:board:
+  stage: monitor
+  image: python:3.12-slim
+  needs: ["deploy:board"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT && $GCP_WIF_PROVIDER
+  script:
+    - >
+      python3 -c "import json, os, urllib.request as u;
+      b = os.environ['BOARD_URL'];
+      assert u.urlopen(b + '/healthz', timeout=20).read() == b'ok';
+      h = json.load(u.urlopen(b + '/api/history.json', timeout=20));
+      print(f'board up, {len(h)} point(s), latest score {h[-1][\"score\"]:.0%}');
+      from mutiny.gitlab import falling; json.dump(h, open('history.json', 'w'));
+      print('score is falling' if falling(h) else 'score steady')"
+  artifacts:
+    paths: [history.json]
+
+# --------------------------------------------------------------------- plan
+
+plan:issue:
+  stage: plan
+  image: python:3.12-slim
+  needs: ["mutiny:main", { job: "monitor:board", optional: true }]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $MUTINY_GITLAB_TOKEN
+  script:
+    - python3 -m mutiny.gitlab issue mutiny-findings.json --history history.json --live
+
+# Secure: the SAST and secret-detection templates add their own jobs to the
+# test stage. Mutiny's own contribution is in gl-code-quality.json: survivors
+# inside validation, auth and permission code are reported as critical.

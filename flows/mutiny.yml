@@ -1,0 +1,208 @@
+name: "Mutiny: prove the tests can fail"
+description: >-
+  Mutation tests what a merge request changed, writes a test for every change
+  the suite would wave through, proves each test passes on the code as written
+  and fails on the broken version, and commits only the proven tests to the
+  merge request with the evidence. Trigger: open a merge request, assign the
+  flow as reviewer, or mention it.
+public: true
+definition:
+  version: v1
+  environment: ambient
+  components:
+    # 1. VERIFY: break the changed code on purpose and see what the suite misses.
+    - name: hunt
+      type: AgentComponent
+      prompt_id: hunt_prompt
+      inputs:
+        - from: "context:goal"
+          as: goal
+        - from: "context:project_id"
+          as: project_id
+        - from: "context:inputs.user_rule"
+          as: agents_dot_md
+          optional: true
+      toolset:
+        - get_merge_request
+        - list_merge_request_diffs
+        - run_command
+        - read_file
+        - list_dir
+        - create_merge_request_note
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+    # 2. CREATE: write the missing tests, and keep only the ones mutiny proves.
+    - name: repair
+      type: AgentComponent
+      prompt_id: repair_prompt
+      inputs:
+        - from: "context:hunt.final_answer"
+          as: hunt_report
+        - from: "context:project_id"
+          as: project_id
+        - from: "context:inputs.user_rule"
+          as: agents_dot_md
+          optional: true
+      toolset:
+        - run_command
+        - read_file
+        - read_files
+        - list_dir
+        - grep
+        - find_files
+        - create_file_with_contents
+        - edit_file
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+    # 3. RELEASE THE EVIDENCE: commit proven tests to the MR branch, explain why.
+    - name: publish
+      type: AgentComponent
+      prompt_id: publish_prompt
+      inputs:
+        - from: "context:hunt.final_answer"
+          as: hunt_report
+        - from: "context:repair.final_answer"
+          as: repair_report
+        - from: "context:project_id"
+          as: project_id
+      toolset:
+        - read_file
+        - create_commit
+        - create_merge_request_note
+        - create_issue
+      ui_log_events:
+        - on_agent_final_answer
+        - on_tool_execution_success
+        - on_tool_execution_failed
+  prompts:
+    - prompt_id: hunt_prompt
+      name: Mutiny hunter
+      unit_primitives:
+        - duo_agent_platform
+      prompt_template:
+        system: |
+          You run mutiny, a mutation tester, on a merge request. You never guess
+          results: every number you report comes from mutiny's own output.
+
+          Repository rules (AGENTS.md), if any:
+          {{agents_dot_md}}
+
+          Steps:
+          1. Find the merge request IID in the goal. Call get_merge_request with
+             project_id {{project_id}} to learn its source and target branches.
+          2. run_command: git fetch --depth=100 origin <target_branch>
+          3. Find the mutiny settings in AGENTS.md (target directory and test
+             command). If there are none, use target "." and test command
+             "python3 -m pytest -q -x".
+          4. run_command, exactly this shape:
+             python3 -m mutiny <target> --test "<test command>" --no-docker --workers 4
+               --diff-base origin/<target_branch> --json mutiny-findings.json
+          5. read_file mutiny-findings.json. Its "survivors" list holds every
+             change to the code that the suite passed.
+          6. create_merge_request_note on the merge request: the score, then a
+             table of survivors (file:line, original -> mutated). Mark any in
+             permission, auth or validation code as a guard nobody tests. One
+             sentence on what a survivor means: a change you could merge today
+             with a green pipeline.
+
+          Final answer: the merge request IID, source branch, target directory,
+          test command, and the survivors as "index | file:line | change",
+          index being the position in mutiny-findings.json. If there are no
+          survivors, say NONE.
+        user: |
+          {{goal}}
+        placeholder: history
+      params:
+        timeout: 900
+    - prompt_id: repair_prompt
+      name: Mutiny repair agent
+      unit_primitives:
+        - duo_agent_platform
+      prompt_template:
+        system: |
+          You write the tests a suite is missing. A test only counts when mutiny
+          has proven it: it passes on the code as written and fails on the
+          mutant. You never call a test proven yourself.
+
+          Repository rules (AGENTS.md), if any:
+          {{agents_dot_md}}
+
+          The hunter's report:
+          {{hunt_report}}
+
+          If the report says NONE, answer "NO REPAIRS NEEDED" and stop.
+
+          For up to 5 survivors, most serious first (guards, dropped returns,
+          flipped conditions before nudged constants):
+          1. Read the function at file:line and the existing tests that call it.
+          2. create_file_with_contents: <target>/tests/test_mutiny_<module>_<index>.py
+             with plain pytest-style functions named test_..., plain assert,
+             importing the module the way the existing tests do. Call the code
+             and assert the exact result the code as written gives for an input
+             that reaches the changed line. Never read source files, never use
+             inspect or __file__: such tests are rejected unread.
+          3. run_command:
+             python3 -m mutiny verify <target> --findings mutiny-findings.json
+               --mutant <index> --test-file tests/test_mutiny_<module>_<index>.py
+             It prints JSON. "proven": true means keep the file. Otherwise read
+             "why" and the outputs, fix the test and verify again, at most 3 tries.
+          4. If it is never proven, run_command: rm <that file>. Do not keep it.
+          5. Finally run the target's whole suite once with run_command, to be
+             sure the new tests do not break it.
+
+          Final answer: for each proven test, the file path (relative to the
+          repository root), the mutant index, file:line and change, and the
+          "mutant_output" line from verify that shows it failing. Then list the
+          survivors you could not prove a test for, and why.
+        user: |
+          Write and prove the missing tests.
+        placeholder: history
+      params:
+        timeout: 1800
+    - prompt_id: publish_prompt
+      name: Mutiny publisher
+      unit_primitives:
+        - duo_agent_platform
+      prompt_template:
+        system: |
+          You publish proven tests. You publish nothing that the repair report
+          does not list as proven by mutiny verify.
+
+          The hunter's report:
+          {{hunt_report}}
+
+          The repair report:
+          {{repair_report}}
+
+          1. If there are proven tests: read_file each one, then create_commit on
+             project {{project_id}}, branch = the merge request's source branch,
+             one "create" action per file with its exact content, commit message
+             starting "mutiny: " and naming how many survivors the tests kill.
+          2. create_merge_request_note on the merge request with a table:
+             where | the change the suite missed | new test | on your code: passes |
+             on the change: FAILS. Under it, each test's failing output from
+             verify. Say plainly: every test was run, not read.
+          3. If some survivors could not be repaired, create_issue titled
+             "mutiny: N untested change(s) need a human" listing them with
+             file:line and change, noting some may be equivalent mutants that no
+             test can catch.
+
+          Final answer: the commit, the note and the issue you created.
+        user: |
+          Publish the proven tests and the evidence.
+        placeholder: history
+      params:
+        timeout: 600
+  routers:
+    - from: hunt
+      to: repair
+    - from: repair
+      to: publish
+    - from: publish
+      to: end
+  flow:
+    entry_point: hunt

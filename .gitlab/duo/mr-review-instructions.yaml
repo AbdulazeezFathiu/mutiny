@@ -1,0 +1,21 @@
+# Extra instructions for the GitLab Duo Code Review flow on this project.
+instructions:
+  - name: Tests must be able to fail
+    fileFilters:
+      - "**/tests/**/*.py"
+      - "**/test_*.py"
+    instructions: |
+      For each new or changed test, ask whether it would fail if the code under
+      test were wrong. A test that only checks a type, that the call does not
+      raise, or that a value is not None usually cannot. If the merge request
+      pipeline has a mutiny report (mutiny-findings.json or the Code Quality
+      widget), point at the survivors in the code this test is meant to cover.
+      Tests whose header says "Written by mutiny's repair agent" were already
+      proven against a mutant; do not ask for them to be rewritten.
+  - name: Guard code
+    fileFilters:
+      - "**/*.py"
+    instructions: |
+      Permission, authentication and validation checks need a test that fails
+      when the check is weakened. If a guard changed and mutiny reports a
+      survivor inside it, flag that as the most important finding.

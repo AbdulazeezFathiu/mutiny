@@ -1,0 +1,19 @@
+# Execution environment for GitLab Duo flows in this project (read from the
+# default branch). The mutiny flow runs mutiny and the project's suites here.
+image: python:3.12
+
+setup_script:
+  - pip install --quiet -e . pytest
+
+cache:
+  key:
+    files:
+      - pyproject.toml
+    prefix: mutiny-py
+  paths:
+    - .cache/pip
+
+network_policy:
+  # PyPI is in GitLab's recommended allow list; nothing else is needed. The
+  # mutants themselves run with no network at all, by design.
+  include_recommended_allowed: true
