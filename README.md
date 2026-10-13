@@ -45,6 +45,19 @@ The model drafts. Mutiny decides. Nothing reaches a reviewer on the model's word
 | **repair** | writes a test per survivor and runs `mutiny verify` on it until it is proven, or deletes it | `create_file_with_contents`, `edit_file`, `run_command`, `grep` |
 | **publish** | commits only the proven tests to the MR branch, posts the evidence, files an issue for the rest | `create_commit`, `create_merge_request_note`, `create_issue` |
 
+```mermaid
+flowchart LR
+  MR[merge request opened] --> H[hunt: mutiny on the diff]
+  H -->|survivors| N1[MR note + Code Quality]
+  H --> R[repair: Duo writes a test]
+  R --> V{mutiny verify<br/>passes on code?<br/>fails on mutant?}
+  V -->|no, with output| R
+  V -->|proven| P[publish: commit to MR]
+  P --> CI[pipeline re-runs: score up, gate clears]
+  CI --> D[main: Cloud Run board]
+  V -->|never proven| I[issue for a human]
+```
+
 Duo writes the tests and mutiny proves them, so the flow can run hands-off without a human checking the model's work. The pipeline ([`.gitlab-ci.yml`](.gitlab-ci.yml)) covers the rest of the lifecycle:
 
 | stage | what happens |
@@ -117,7 +130,7 @@ python3 tests/test_sandbox.py      # the container executor, with no daemon
 python3 tests/test_report.py       # the HTML report
 ```
 
-165 tests in 8 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
+167 tests in 8 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
 
 ## Licence
 
