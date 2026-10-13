@@ -63,6 +63,42 @@ def load(results_dir, report=None):
     return list(reversed(out))
 
 
+def theatre_kind(body):
+    """Why a draft that passed on the original caught nothing, from its AST.
+
+      no assertion         nothing in it can fail
+      tests its own code   it never calls anything it imported
+      does not separate    it calls the code, but on input where the original
+                           and the mutant agree (or asserts something both do)
+    """
+    import ast
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        return "unparseable"
+    asserts = any(isinstance(n, ast.Assert) for n in ast.walk(tree)) or any(
+        isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+        and n.func.attr.startswith("assert") for n in ast.walk(tree))
+    if not asserts:
+        return "no assertion"
+    imported = set()
+    for n in tree.body:
+        if isinstance(n, ast.ImportFrom):
+            imported |= {a.asname or a.name for a in n.names}
+        elif isinstance(n, ast.Import):
+            imported |= {(a.asname or a.name).split(".")[0] for a in n.names}
+    calls = False
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Call):
+            f = n.func
+            while isinstance(f, ast.Attribute):
+                f = f.value
+            if isinstance(f, ast.Name) and f.id in imported:
+                calls = True
+                break
+    return "does not separate" if calls else "tests its own code"
+
+
 def boot(values_by_cluster, stat, n=2000, seed=7):
     """Percentile CI of `stat` over clusters resampled with replacement."""
     keys = list(values_by_cluster)
@@ -124,6 +160,8 @@ def summarise(eps):
             if len(per_seed) > 1 else 0.0
         kill_n = sum(1 for m in by_m if killable[m])
         drafts = Counter(d["result"] for e in es for d in e["drafts"])
+        theatre_kinds = Counter(theatre_kind(d["body"]) for e in es for d in e["drafts"]
+                                if d["result"] == "survived_mutant")
         by_attempt = defaultdict(Counter)
         for e in es:
             for d in e["drafts"]:
@@ -141,7 +179,8 @@ def summarise(eps):
                                          if killable[(e["repo"], e["mutant_id"])])
                                      / max(1, sum(1 for e in es
                                                   if killable[(e["repo"], e["mutant_id"])]))),
-            "drafts": dict(drafts), "by_attempt": {k: dict(v) for k, v in by_attempt.items()},
+            "drafts": dict(drafts), "theatre_kinds": dict(theatre_kinds),
+            "by_attempt": {k: dict(v) for k, v in by_attempt.items()},
             "median_seconds": secs[len(secs) // 2] if secs else None,
             "mean_tokens": sum(toks) / len(toks) if toks else None,
             "mean_attempts_when_repaired": (sum(e["attempts"] for e in repaired_eps)
@@ -188,6 +227,10 @@ def tables(summary, mutation, repos):
                       "|---|" + "---|" * len(OUTCOMES)]
             for att, c in sorted(alls["by_attempt"].items()):
                 lines.append(f"| {att} | " + " | ".join(str(c.get(o, 0)) for o in OUTCOMES) + " |")
+            tk = alls["theatre_kinds"]
+            lines += ["", "Why drafts that passed on the original caught nothing: " + (
+                ", ".join(f"{k} {v}" for k, v in sorted(tk.items(), key=lambda kv: -kv[1]))
+                or "none")]
             lines += ["", "Repair rate by mutant kind: " + ", ".join(
                 f"{k} {pct(v)}" for k, v in alls["by_kind"].items()),
                 f"Mutants killable by some draft (lower bound on non-equivalent): "
