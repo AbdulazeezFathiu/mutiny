@@ -112,8 +112,8 @@ is merged on a model's word.
 The board runs on **Cloud Run**, deployed from GitLab CI with **Workload
 Identity Federation** (no service account key exists anywhere). Deploy code:
 `deploy/gcp/` (`setup.sh` one-time infra, `wif-login.sh`, `stage.sh`,
-`deploy.sh`). Optional: `deploy/gcp/model` serves **Gemma 4** on Cloud Run
-(CPU, private, identity-token authenticated) for the CI repair job.
+`deploy.sh`). On GitLab, Duo writes the tests; Gemma 4 on a CPU is for local
+and self-hosted runs, and the pipeline does not call it.
 
 Live URL: **(paste after first deploy)**
 

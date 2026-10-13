@@ -23,13 +23,13 @@ evidence, scheduled runs file issues, and the `mutiny:hands-off` label
 auto-merges. Without it, all of those are dry runs whose output is a job
 artifact.
 
-## 3. The model for the CI repair job (optional)
+## 3. No model to configure
 
 The GitLab Duo flow below needs no model configuration: Duo writes the tests.
-The CI repair job needs an OpenAI-compatible endpoint in
-`MUTINY_LLM_BASE_URL` (plus `MUTINY_LLM_MODEL`, and `MUTINY_LLM_API_KEY` if it
-needs one). Any of: the Gemma 4 service from `deploy/gcp/model` on Cloud Run,
-Vertex AI's OpenAI-compatible endpoint, or a hosted provider.
+The optional `mutiny:repair` CI job runs only if you set `MUTINY_LLM_BASE_URL`
+to an OpenAI-compatible endpoint with a static key (`MUTINY_LLM_API_KEY`);
+most projects leave it unset. Gemma 4 on a CPU is for local and self-hosted
+runs, not the GitLab pipeline.
 
 ## 4. The GitLab Duo flow (Create, hands-off)
 

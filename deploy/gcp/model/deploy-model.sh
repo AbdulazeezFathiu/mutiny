@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Deploy Gemma 4 E2B (Ollama, CPU) to Cloud Run as a private service for the
-# CI repair job. Callers authenticate with an identity token:
+# Deploy Gemma 4 E2B (Ollama, CPU) to Cloud Run as a private service, for
+# running mutiny's repair agent from your own machine. Not used by the GitLab
+# pipeline (the CI job has no Google identity), and not yet deployed or tested.
+# Callers with roles/run.invoker authenticate with an identity token:
 #   MUTINY_LLM_API_KEY=$(gcloud auth print-identity-token)
 set -euo pipefail
 : "${GCP_PROJECT:?set GCP_PROJECT}"

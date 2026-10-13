@@ -17,8 +17,10 @@
 # Variables (Settings > CI/CD > Variables), all optional, each gates one job:
 #   MUTINY_GITLAB_TOKEN  project access token (api, Developer) so the repair job
 #                        can push tests / comment; without it repairs are dry runs
-#   MUTINY_LLM_BASE_URL  OpenAI-compatible endpoint for the repair agent, e.g.
-#                        the Gemma 4 service in deploy/gcp/model
+#   MUTINY_LLM_BASE_URL  OpenAI-compatible endpoint (plus MUTINY_LLM_API_KEY if it
+#                        needs a static key) for the optional CI repair job. Most
+#                        projects leave it unset: on GitLab the Duo flow writes
+#                        the tests. Gemma 4 is for local and self-hosted runs.
 #   GCP_*                see deploy/gcp/README.md; without them no deploy
 
 workflow:

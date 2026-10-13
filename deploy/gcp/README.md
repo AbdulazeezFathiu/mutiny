@@ -34,14 +34,16 @@ is passed to the `production` environment and to `monitor:board`, which checks
 GCP_PROJECT=<project> deploy/gcp/deploy.sh mutiny-findings.json mutiny-out/repair.json mutiny-report.html
 ```
 
-## Optional: Gemma 4 for the CI repair job, on Cloud Run
+## Not wired: Gemma 4 on Cloud Run
 
-`model/` serves Gemma 4 E2B with Ollama on CPU, private (IAM-authenticated):
+On GitLab the Duo flow writes the tests, so the pipeline needs no model. The
+Gemma 4 path is for local and self-hosted runs (a laptop, your own runner).
+`model/` is an untested starting point for hosting Gemma 4 E2B privately on
+Cloud Run and calling it from your own machine; nothing in the pipeline uses
+it, and it has not been deployed:
 
 ```bash
 GCP_PROJECT=<project> deploy/gcp/model/deploy-model.sh
+MUTINY_LLM_BASE_URL=<url>/v1 MUTINY_LLM_MODEL=gemma4:e2b \
+  MUTINY_LLM_API_KEY=$(gcloud auth print-identity-token) mutiny repair ...
 ```
-
-The CI job then sets `MUTINY_LLM_BASE_URL=<url>/v1`, `MUTINY_LLM_MODEL=gemma4:e2b`
-and `MUTINY_LLM_API_KEY=$(gcloud auth print-identity-token)`: Cloud Run accepts
-the identity token as the bearer token the client already sends.
