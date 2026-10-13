@@ -1,4 +1,12 @@
-# The demo, as it actually ran
+# The demos, as they actually ran
+
+- [`cancel/`](cancel): **the demo merge request** (`scripts/demo_mr.py`, the one
+  the video shows): `can_cancel` at 100% coverage, line 25 `False -> True`
+  survives, Gemma 4 E2B writes the killing test on its first draft, 4 proven
+  tests take the score from 47% to 95%.
+- This folder: the first run, on the shop as it is in the repository
+  (`can_refund`), described below.
+
 
 `examples/shop` has 8 tests, all passing, at 100% line coverage. Mutiny found
 21 changes that suite passes, among them `return False` to `return True` in

@@ -1,0 +1,340 @@
+{
+ "model": "gemma-4-e2b-it-qat-q4_0",
+ "suite_green": true,
+ "seconds": 674.47,
+ "model_calls": 9,
+ "repairs": [
+  {
+   "mutant_id": "shop/refunds.py:20:7:compare:==->!=",
+   "path": "shop/refunds.py",
+   "line": 20,
+   "kind": "compare",
+   "original": "==",
+   "mutated": "!=",
+   "status": "killed",
+   "test_path": "tests/test_mutiny_refunds_l20_ff3d22.py",
+   "test_source": "\"\"\"Written by mutiny's repair agent, and verified before it was kept.\n\nYour suite passed with this change applied to shop/refunds.py:20:\n    == -> !=\nThis file fails on that change and passes on the code as written.\n\"\"\"\nimport os as _os, sys as _sys\n_ROOT = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), \"..\")\nfor _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n    if _p not in _sys.path:\n        _sys.path.insert(0, _p)\n\nfrom shop.refunds import can_cancel\n\n\ndef test_can_cancel_non_staff_can_cancel_recent_order():\n    # The change is:\n    # Original:\n    # if user.get(\"role\") == \"staff\":\n    #     return True\n    # if order.get(\"shipped\"):\n    #     return False\n    # if user.get(\"id\") != order.get(\"customer_id\"):\n    #     return False\n    # return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Mutant:\n    # if user.get('role') != 'staff':\n    #     return True\n    # if order.get('shipped'):\n\n    # We need a case where the original returns False, but the mutant returns True.\n    # This requires the original code to proceed past the first check (i.e., user is not staff),\n    # and then fail a later check (e.g., order is shipped, or IDs don't match, or time is too long).\n    # The mutant immediately returns True if the user is not staff.\n\n    # Original logic path for non-staff:\n    # 1. user.get(\"role\") != \"staff\" (True) -> proceeds\n    # 2. if order.get(\"shipped\"): return False (If unshipped, proceeds)\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False (If IDs match, proceeds)\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Mutant logic path for non-staff:\n    # 1. if user.get('role') != 'staff': return True (Returns True immediately)\n\n    # To make them different, we need a non-staff user where the original logic would eventually return False,\n    # but the mutant returns True.\n\n    # Original returns False if:\n    # - user is not staff AND\n    # - order is not shipped AND\n    # - user ID matches customer ID AND\n    # - hours_since_purchase >= CANCEL_WINDOW_HOURS\n\n    # Let's set up the input to trigger this path.\n    # We need CANCEL_WINDOW_HOURS to be defined (assuming it's a constant like 24).\n    # We need hours_since_purchase >= 24.\n\n    # Input:\n    # user = {\"id\": 1, \"role\": \"customer\"}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 24 (assuming CANCEL_WINDOW_HOURS is 24)\n\n    # Original result: 24 < 24 is False. Returns False.\n    # Mutant result: role != staff is True. Returns True.\n\n    # We assert the original result: False.\n    user = {\"id\": 1, \"role\": \"customer\"}\n    order = {\"customer_id\": 1, \"shipped\": False}\n    hours_since_purchase = 24\n\n    assert can_cancel(user, order, hours_since_purchase) == False\n\nif __name__ == \"__main__\":\n    import unittest as _ut\n    for _name, _fn in sorted(dict(globals()).items()):\n        if _name.startswith(\"test_\") and callable(_fn):\n            _fn()\n    _cases = [_v for _v in dict(globals()).values() if isinstance(_v, type)\n              and issubclass(_v, _ut.TestCase) and _v is not _ut.TestCase]\n    if _cases:\n        _r = _ut.TextTestRunner(verbosity=0).run(_ut.TestSuite(\n            _ut.defaultTestLoader.loadTestsFromTestCase(_c) for _c in _cases))\n        if not _r.wasSuccessful():\n            raise AssertionError(\"unittest reported failures\")\n    print(\"ok\")\n",
+   "attempts": 2,
+   "log": [
+    "attempt 1: it passed on the changed code too, so it cannot tell them apart",
+    "attempt 2: passes on the original 2x, fails on the mutant 2x"
+   ],
+   "evidence": {
+    "original": {
+     "passed": true,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "ok"
+    },
+    "mutant": {
+     "passed": false,
+     "runs": 2,
+     "seconds": 0.03,
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-7h9z0mh_/repo/tests/test_mutiny_refunds_l20_ff3d22.py\", line 78, in <module>\n    _fn()\n  File \"/tmp/mutiny-7h9z0mh_/repo/tests/test_mutiny_refunds_l20_ff3d22.py\", line 72, in test_can_cancel_non_staff_can_cancel_recent_order\n    assert can_cancel(user, order, hours_since_purchase) == False\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    }
+   },
+   "killed_by": null,
+   "also_kills": [
+    "shop/refunds.py:26:11:compare:<-><=",
+    "shop/refunds.py:15:22:constant:24->25"
+   ],
+   "seconds": 167.73,
+   "diff": "--- original\n+++ mutant\n@@ -13,5 +13,5 @@\n def can_cancel(user, order, hours_since_purchase):\n     \"\"\"Customers may cancel their own unshipped order within a day. Staff always may.\"\"\"\n-    if user.get('role') == 'staff':\n+    if user.get('role') != 'staff':\n         return True\n     if order.get('shipped'):\n",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_non_staff_can_cancel_recent_order():\n    # Original logic:\n    # 1. if user.get(\"role\") == \"staff\": return True (False for non-staff)\n    # 2. if order.get(\"shipped\"): return False (False for unshipped)\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False (False if IDs match)\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS (True if recent)\n\n    # Mutant logic:\n    # 1. if user.get('role') != 'staff': return True (True for non-staff)\n    # 2. if order.get('shipped'): return False (Same)\n\n    # The change is:\n    # Original: If user is not staff, it proceeds to check other conditions.\n    # Mutant: If user is not staff, it immediately returns True.\n\n    # We need a non-staff user who is attempting to cancel an unshipped order.\n    # Original code path for non-staff, unshipped order:\n    # 1. user.get(\"role\") != \"staff\" (True) -> proceeds\n    # 2. order.get(\"shipped\") (False) -> proceeds\n    # 3. user.get(\"id\") == order.get(\"customer_id\") (True) -> proceeds\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS (Depends on hours_since_purchase)\n\n    # Mutant code path for non-staff, unshipped order:\n    # 1. user.get('role') != 'staff' (True) -> returns True immediately.\n\n    # To make them behave differently, we need a case where the original returns False but the mutant returns True.\n    # This happens when the original code reaches step 4 (the time check).\n\n    # Original code returns False if:\n    # - user is not staff AND\n    # - order is not shipped AND\n    # - user ID matches customer ID AND\n    # - hours_since_purchase >= CANCEL_WINDOW_HOURS\n\n    # Mutant code returns True if:\n    # - user is not staff (regardless of other conditions)\n\n    # Test case: Non-staff, unshipped order, but outside the time window.\n    # Original expected result: False (because hours_since_purchase >= CANCEL_WINDOW_HOURS)\n    # Mutant expected result: True (because role is not 'staff')\n\n    # Let's assume CANCEL_WINDOW_HOURS is 24 for simplicity, and set hours_since_purchase to 24.\n    # We need to ensure the user is not staff.\n\n    # Input setup:\n    # user = {\"id\": 1, \"role\": \"customer\"}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 24 (assuming CANCEL_WINDOW_HOURS is 24 or less, e.g., 24)\n\n    # Original calculation:\n    # 1. role != staff (True) -> proceed\n    # 2. shipped (False) -> proceed\n    # 3. id == customer_id (True) -> proceed\n    # 4. 24 < 24 (False) -> returns False\n\n    # Mutant calculation:\n    # 1. role != staff (True) -> returns True\n\n    # The test must assert the original behavior (False).\n    # The mutant will return True.\n    # We assert the original behavior: False.\n    pass",
+     "result": "survived_mutant",
+     "output": "ok",
+     "t": 97.79
+    },
+    {
+     "attempt": 2,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_non_staff_can_cancel_recent_order():\n    # The change is:\n    # Original:\n    # if user.get(\"role\") == \"staff\":\n    #     return True\n    # if order.get(\"shipped\"):\n    #     return False\n    # if user.get(\"id\") != order.get(\"customer_id\"):\n    #     return False\n    # return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Mutant:\n    # if user.get('role') != 'staff':\n    #     return True\n    # if order.get('shipped'):\n\n    # We need a case where the original returns False, but the mutant returns True.\n    # This requires the original code to proceed past the first check (i.e., user is not staff),\n    # and then fail a later check (e.g., order is shipped, or IDs don't match, or time is too long).\n    # The mutant immediately returns True if the user is not staff.\n\n    # Original logic path for non-staff:\n    # 1. user.get(\"role\") != \"staff\" (True) -> proceeds\n    # 2. if order.get(\"shipped\"): return False (If unshipped, proceeds)\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False (If IDs match, proceeds)\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Mutant logic path for non-staff:\n    # 1. if user.get('role') != 'staff': return True (Returns True immediately)\n\n    # To make them different, we need a non-staff user where the original logic would eventually return False,\n    # but the mutant returns True.\n\n    # Original returns False if:\n    # - user is not staff AND\n    # - order is not shipped AND\n    # - user ID matches customer ID AND\n    # - hours_since_purchase >= CANCEL_WINDOW_HOURS\n\n    # Let's set up the input to trigger this path.\n    # We need CANCEL_WINDOW_HOURS to be defined (assuming it's a constant like 24).\n    # We need hours_since_purchase >= 24.\n\n    # Input:\n    # user = {\"id\": 1, \"role\": \"customer\"}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 24 (assuming CANCEL_WINDOW_HOURS is 24)\n\n    # Original result: 24 < 24 is False. Returns False.\n    # Mutant result: role != staff is True. Returns True.\n\n    # We assert the original result: False.\n    user = {\"id\": 1, \"role\": \"customer\"}\n    order = {\"customer_id\": 1, \"shipped\": False}\n    hours_since_purchase = 24\n\n    assert can_cancel(user, order, hours_since_purchase) == False",
+     "result": "proven",
+     "output": "",
+     "t": 167.63
+    }
+   ]
+  },
+  {
+   "mutant_id": "shop/refunds.py:26:11:compare:<-><=",
+   "path": "shop/refunds.py",
+   "line": 26,
+   "kind": "compare",
+   "original": "<",
+   "mutated": "<=",
+   "status": "swept",
+   "test_path": null,
+   "test_source": null,
+   "attempts": 0,
+   "log": [],
+   "evidence": {},
+   "killed_by": "tests/test_mutiny_refunds_l20_ff3d22.py",
+   "also_kills": [],
+   "seconds": 0.0,
+   "diff": "",
+   "drafts": []
+  },
+  {
+   "mutant_id": "shop/refunds.py:15:22:constant:24->25",
+   "path": "shop/refunds.py",
+   "line": 15,
+   "kind": "constant",
+   "original": "24",
+   "mutated": "25",
+   "status": "swept",
+   "test_path": null,
+   "test_source": null,
+   "attempts": 0,
+   "log": [],
+   "evidence": {},
+   "killed_by": "tests/test_mutiny_refunds_l20_ff3d22.py",
+   "also_kills": [],
+   "seconds": 0.0,
+   "diff": "",
+   "drafts": []
+  },
+  {
+   "mutant_id": "shop/refunds.py:20:16:constant:'role'->''",
+   "path": "shop/refunds.py",
+   "line": 20,
+   "kind": "constant",
+   "original": "'role'",
+   "mutated": "''",
+   "status": "killed",
+   "test_path": "tests/test_mutiny_refunds_l20_902e8b.py",
+   "test_source": "\"\"\"Written by mutiny's repair agent, and verified before it was kept.\n\nYour suite passed with this change applied to shop/refunds.py:20:\n    'role' -> ''\nThis file fails on that change and passes on the code as written.\n\"\"\"\nimport os as _os, sys as _sys\n_ROOT = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), \"..\")\nfor _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n    if _p not in _sys.path:\n        _sys.path.insert(0, _p)\n\nfrom shop.refunds import can_cancel\n\n\ndef test_can_cancel_staff_role_check():\n    # Original code: if user.get(\"role\") == \"staff\": return True\n    # Mutant code: if user.get('') == 'staff': return True (user.get('') returns None, so this condition is False)\n    # The original code returns True for staff.\n    # The mutant code returns False for staff (since user.get('') is None).\n    # We need an input that is staff, and check the expected behavior based on the original code.\n    assert can_cancel({\"role\": \"staff\"}, {}, 99) == True\n\nif __name__ == \"__main__\":\n    import unittest as _ut\n    for _name, _fn in sorted(dict(globals()).items()):\n        if _name.startswith(\"test_\") and callable(_fn):\n            _fn()\n    _cases = [_v for _v in dict(globals()).values() if isinstance(_v, type)\n              and issubclass(_v, _ut.TestCase) and _v is not _ut.TestCase]\n    if _cases:\n        _r = _ut.TextTestRunner(verbosity=0).run(_ut.TestSuite(\n            _ut.defaultTestLoader.loadTestsFromTestCase(_c) for _c in _cases))\n        if not _r.wasSuccessful():\n            raise AssertionError(\"unittest reported failures\")\n    print(\"ok\")\n",
+   "attempts": 1,
+   "log": [
+    "attempt 1: passes on the original 2x, fails on the mutant 2x"
+   ],
+   "evidence": {
+    "original": {
+     "passed": true,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "ok"
+    },
+    "mutant": {
+     "passed": false,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-kc6wv2iw/repo/tests/test_mutiny_refunds_l20_902e8b.py\", line 28, in <module>\n    _fn()\n  File \"/tmp/mutiny-kc6wv2iw/repo/tests/test_mutiny_refunds_l20_902e8b.py\", line 22, in test_can_cancel_staff_role_check\n    assert can_cancel({\"role\": \"staff\"}, {}, 99) == True\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    }
+   },
+   "killed_by": null,
+   "also_kills": [
+    "shop/refunds.py:20:27:constant:'staff'->''",
+    "shop/refunds.py:21:15:constant:True->False"
+   ],
+   "seconds": 13.59,
+   "diff": "--- original\n+++ mutant\n@@ -13,5 +13,5 @@\n def can_cancel(user, order, hours_since_purchase):\n     \"\"\"Customers may cancel their own unshipped order within a day. Staff always may.\"\"\"\n-    if user.get('role') == 'staff':\n+    if user.get('') == 'staff':\n         return True\n     if order.get('shipped'):\n",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_staff_role_check():\n    # Original code: if user.get(\"role\") == \"staff\": return True\n    # Mutant code: if user.get('') == 'staff': return True (user.get('') returns None, so this condition is False)\n    # The original code returns True for staff.\n    # The mutant code returns False for staff (since user.get('') is None).\n    # We need an input that is staff, and check the expected behavior based on the original code.\n    assert can_cancel({\"role\": \"staff\"}, {}, 99) == True",
+     "result": "proven",
+     "output": "",
+     "t": 13.5
+    }
+   ]
+  },
+  {
+   "mutant_id": "shop/refunds.py:20:27:constant:'staff'->''",
+   "path": "shop/refunds.py",
+   "line": 20,
+   "kind": "constant",
+   "original": "'staff'",
+   "mutated": "''",
+   "status": "swept",
+   "test_path": null,
+   "test_source": null,
+   "attempts": 0,
+   "log": [],
+   "evidence": {},
+   "killed_by": "tests/test_mutiny_refunds_l20_902e8b.py",
+   "also_kills": [],
+   "seconds": 0.0,
+   "diff": "",
+   "drafts": []
+  },
+  {
+   "mutant_id": "shop/refunds.py:21:15:constant:True->False",
+   "path": "shop/refunds.py",
+   "line": 21,
+   "kind": "constant",
+   "original": "True",
+   "mutated": "False",
+   "status": "swept",
+   "test_path": null,
+   "test_source": null,
+   "attempts": 0,
+   "log": [],
+   "evidence": {},
+   "killed_by": "tests/test_mutiny_refunds_l20_902e8b.py",
+   "also_kills": [],
+   "seconds": 0.0,
+   "diff": "",
+   "drafts": []
+  },
+  {
+   "mutant_id": "shop/refunds.py:22:17:constant:'shipped'->''",
+   "path": "shop/refunds.py",
+   "line": 22,
+   "kind": "constant",
+   "original": "'shipped'",
+   "mutated": "''",
+   "status": "killed",
+   "test_path": "tests/test_mutiny_refunds_l22_2530b6.py",
+   "test_source": "\"\"\"Written by mutiny's repair agent, and verified before it was kept.\n\nYour suite passed with this change applied to shop/refunds.py:22:\n    'shipped' -> ''\nThis file fails on that change and passes on the code as written.\n\"\"\"\nimport os as _os, sys as _sys\n_ROOT = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), \"..\")\nfor _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n    if _p not in _sys.path:\n        _sys.path.insert(0, _p)\n\nfrom shop.refunds import can_cancel\n\n\ndef test_can_cancel_when_order_is_empty():\n    # Test case where order is empty, which causes the difference between checking for \"shipped\" and checking for \"\"\n    # Original code: if order.get(\"shipped\"): return False (False if \"shipped\" key is missing)\n    # Mutant code: if order.get(''): return False (Always False, as order.get('') returns None)\n    # If order is {}, order.get(\"shipped\") is None (falsy). Original continues.\n    # If order is {}, order.get('') is None (falsy). Mutant continues.\n    # The difference must occur when `order.get(\"shipped\")` is True, but `order.get('')` is False (which is always true).\n\n    # Let's try an order where \"shipped\" is True.\n    # Original: order = {\"shipped\": True}. `order.get(\"shipped\")` is True. Returns False.\n    # Mutant: order = {\"shipped\": True}. `order.get('')` is None (falsy). Condition is False. Continues.\n    # The mutant will proceed to check customer ID, which might lead to a different outcome than the original returning False immediately.\n\n    # Input: user is not staff, order is shipped, customer ID matches.\n    assert can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": True}, 1) == False\n\nif __name__ == \"__main__\":\n    import unittest as _ut\n    for _name, _fn in sorted(dict(globals()).items()):\n        if _name.startswith(\"test_\") and callable(_fn):\n            _fn()\n    _cases = [_v for _v in dict(globals()).values() if isinstance(_v, type)\n              and issubclass(_v, _ut.TestCase) and _v is not _ut.TestCase]\n    if _cases:\n        _r = _ut.TextTestRunner(verbosity=0).run(_ut.TestSuite(\n            _ut.defaultTestLoader.loadTestsFromTestCase(_c) for _c in _cases))\n        if not _r.wasSuccessful():\n            raise AssertionError(\"unittest reported failures\")\n    print(\"ok\")\n",
+   "attempts": 2,
+   "log": [
+    "attempt 1: rejected before running, it was cut off while still reasoning in comments, before any assert",
+    "attempt 2: passes on the original 2x, fails on the mutant 2x"
+   ],
+   "evidence": {
+    "original": {
+     "passed": true,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "ok"
+    },
+    "mutant": {
+     "passed": false,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-9c1v7qho/repo/tests/test_mutiny_refunds_l22_2530b6.py\", line 36, in <module>\n    _fn()\n  File \"/tmp/mutiny-9c1v7qho/repo/tests/test_mutiny_refunds_l22_2530b6.py\", line 30, in test_can_cancel_when_order_is_empty\n    assert can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": True}, 1) == False\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    }
+   },
+   "killed_by": null,
+   "also_kills": [
+    "shop/refunds.py:23:15:constant:False->True"
+   ],
+   "seconds": 147.22,
+   "diff": "--- original\n+++ mutant\n@@ -15,5 +15,5 @@\n     if user.get('role') == 'staff':\n         return True\n-    if order.get('shipped'):\n+    if order.get(''):\n         return False\n     if user.get('id') != order.get('customer_id'):\n",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_when_order_is_empty():\n    # Original code logic:\n    # 1. if user.get(\"role\") == \"staff\": return True\n    # 2. if order.get(\"shipped\"): return False\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Mutant code logic:\n    # 1. if user.get('role') == 'staff': return True\n    # 2. if order.get(''): return False  <-- This checks if order.get('') is truthy. Since '' is falsy, this condition is False.\n    # 3. if user.get('id') != order.get('customer_id'): return False\n\n    # The change is: `if order.get(\"shipped\"): return False` became `if order.get(''): return False`.\n    # `order.get('')` returns the value associated with the key `''`. If the dictionary `order` does not have the key `''`, it returns `None`, which is falsy.\n    # If `order` is `{\"customer_id\": 1}`, `order.get('')` is `None` (falsy). The condition is False.\n    # If `order` is `{\"shipped\": False}`, `order.get('')` is `False` (falsy). The condition is False.\n    # If `order` is `{}`, `order.get('')` is `None` (falsy). The condition is False.\n\n    # Let's analyze the original test cases to see what input reaches the changed line.\n    # The original test cases use `order.get(\"shipped\")`. The mutant uses `order.get('')`.\n    # The original test case `test_customer_can_cancel_recent_order` uses `{\"shipped\": False}`.\n    # Original: `if order.get(\"shipped\"): return False` -> `if False: return False` -> returns False (correct for the original logic).\n    # Mutant: `if order.get(''): return False` -> `if False: return False` -> returns False.\n\n    # Let's try an input where the original logic returns True, but the mutant returns False, or vice versa.\n\n    # Original logic for `order = {\"shipped\": False}`:\n    # 1. role check (False)\n    # 2. `if order.get(\"shipped\"): return False` -> `if False: return False` -> returns False. (Wait, the original test case asserts this returns True: `assert can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": False}, 2)`. This implies the original code must return True for this input.)\n\n    # Re-reading the original code:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     if user.get(\"role\") == \"staff\":\n    #         return True\n    #     if order.get(\"shipped\"):\n    #         return False\n    #     if user.get(\"id\") != order.get(\"customer_id\"):\n    #         return False\n    #     return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # Test case: `user={\"id\": 1}`, `order={\"customer_id\": 1, \"shipped\": False}`, `hours_since_purchase=2`.\n    # 1. role check: False\n    # 2. `order.get(\"shipped\")` is False. Condition is False. Continue.\n    # 3. `user.get(\"id\") == order.get(\"customer_id\")` (1 == 1) is True. Condition is False. Continue.\n    # 4. Return `hours_since_purchase < CANCEL_WINDOW_HOURS` (2 < CANCEL_WINDOW_HOURS). Assuming CANCEL_WINDOW_HOURS is large enough (e.g., 24), this returns True.\n    # The original test asserts this returns True. This confirms the original code is correct for this input.\n\n    # Now check the mutant logic for this input: `user={\"id\": 1}`, `order={\"customer_id\": 1, \"shipped\": False}`, `hours_since_purchase=2`.\n    # 1. role check: False\n    # 2. `if order.get(''): return False`. `order.get('')` is None (falsy). Condition is False. Continue.\n    # 3. `user.get('id') != order.get('customer_id')` (1 != 1) is False. Condition is False. Continue.\n    # 4. Return `hours_since_purchase < CANCEL_WINDOW_HOURS` (2 < CANCEL_WINDOW_HOURS). Returns True.\n\n    # This input doesn't catch the difference.\n\n    # The change is: `if order.get(\"shipped\"): return False` -> `if order.get(''): return False`.\n    # The mutant condition `order.get('')` is always falsy (returns None if key doesn't exist, or False if value is False).\n    # The original condition `order.get(\"shipped\")` depends on the value of \"shipped\".",
+     "result": "truncated",
+     "output": "it is not valid Python: expected an indented block after function definition on line 4 (line 61)",
+     "t": 111.27
+    },
+    {
+     "attempt": 2,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_when_order_is_empty():\n    # Test case where order is empty, which causes the difference between checking for \"shipped\" and checking for \"\"\n    # Original code: if order.get(\"shipped\"): return False (False if \"shipped\" key is missing)\n    # Mutant code: if order.get(''): return False (Always False, as order.get('') returns None)\n    # If order is {}, order.get(\"shipped\") is None (falsy). Original continues.\n    # If order is {}, order.get('') is None (falsy). Mutant continues.\n    # The difference must occur when `order.get(\"shipped\")` is True, but `order.get('')` is False (which is always true).\n\n    # Let's try an order where \"shipped\" is True.\n    # Original: order = {\"shipped\": True}. `order.get(\"shipped\")` is True. Returns False.\n    # Mutant: order = {\"shipped\": True}. `order.get('')` is None (falsy). Condition is False. Continues.\n    # The mutant will proceed to check customer ID, which might lead to a different outcome than the original returning False immediately.\n\n    # Input: user is not staff, order is shipped, customer ID matches.\n    assert can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": True}, 1) == False",
+     "result": "proven",
+     "output": "",
+     "t": 147.14
+    }
+   ]
+  },
+  {
+   "mutant_id": "shop/refunds.py:23:15:constant:False->True",
+   "path": "shop/refunds.py",
+   "line": 23,
+   "kind": "constant",
+   "original": "False",
+   "mutated": "True",
+   "status": "swept",
+   "test_path": null,
+   "test_source": null,
+   "attempts": 0,
+   "log": [],
+   "evidence": {},
+   "killed_by": "tests/test_mutiny_refunds_l22_2530b6.py",
+   "also_kills": [],
+   "seconds": 0.0,
+   "diff": "",
+   "drafts": []
+  },
+  {
+   "mutant_id": "shop/refunds.py:25:15:constant:False->True",
+   "path": "shop/refunds.py",
+   "line": 25,
+   "kind": "constant",
+   "original": "False",
+   "mutated": "True",
+   "status": "killed",
+   "test_path": "tests/test_mutiny_refunds_l25_c7195b.py",
+   "test_source": "\"\"\"Written by mutiny's repair agent, and verified before it was kept.\n\nYour suite passed with this change applied to shop/refunds.py:25:\n    False -> True\nThis file fails on that change and passes on the code as written.\n\"\"\"\nimport os as _os, sys as _sys\n_ROOT = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), \"..\")\nfor _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n    if _p not in _sys.path:\n        _sys.path.insert(0, _p)\n\nfrom shop.refunds import can_cancel\n\n\ndef test_can_cancel_other_customers_order_returns_a_bool():\n    # Original code logic:\n    # 1. if user.get(\"role\") == \"staff\": return True\n    # 2. if order.get(\"shipped\"): return False\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False  <-- This is the line that changes.\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # The mutant changes line 3 to:\n    # if user.get('id') != order.get('customer_id'): return True\n\n    # We need an input where the original code returns False, but the mutant returns True.\n    # Original code path for this test case:\n    # user = {\"id\": 2}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 2\n    # 1. role check: False\n    # 2. shipped check: False\n    # 3. user.get(\"id\") != order.get(\"customer_id\") (2 != 1) -> True. Returns False.\n    # 4. (Not reached)\n\n    # Mutant code path for this test case:\n    # user = {\"id\": 2}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 2\n    # 1. role check: False\n    # 2. shipped check: False\n    # 3. user.get('id') != order.get('customer_id') (2 != 1) -> True. Returns True.\n\n    # The existing test calls:\n    # assert can_cancel({\"id\": 2}, {\"customer_id\": 1, \"shipped\": False}, 2)\n    # This test currently asserts the result is True (because the mutant returns True).\n    # This test passes on the mutant, but fails on the original code (which returns False).\n\n    # To make the test pass on the original code, we must assert False.\n    assert can_cancel({\"id\": 2}, {\"customer_id\": 1, \"shipped\": False}, 2) == False\n\nif __name__ == \"__main__\":\n    import unittest as _ut\n    for _name, _fn in sorted(dict(globals()).items()):\n        if _name.startswith(\"test_\") and callable(_fn):\n            _fn()\n    _cases = [_v for _v in dict(globals()).values() if isinstance(_v, type)\n              and issubclass(_v, _ut.TestCase) and _v is not _ut.TestCase]\n    if _cases:\n        _r = _ut.TextTestRunner(verbosity=0).run(_ut.TestSuite(\n            _ut.defaultTestLoader.loadTestsFromTestCase(_c) for _c in _cases))\n        if not _r.wasSuccessful():\n            raise AssertionError(\"unittest reported failures\")\n    print(\"ok\")\n",
+   "attempts": 1,
+   "log": [
+    "attempt 1: passes on the original 2x, fails on the mutant 2x"
+   ],
+   "evidence": {
+    "original": {
+     "passed": true,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "ok"
+    },
+    "mutant": {
+     "passed": false,
+     "runs": 2,
+     "seconds": 0.02,
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-t2hc2d20/repo/tests/test_mutiny_refunds_l25_c7195b.py\", line 56, in <module>\n    _fn()\n  File \"/tmp/mutiny-t2hc2d20/repo/tests/test_mutiny_refunds_l25_c7195b.py\", line 50, in test_can_cancel_other_customers_order_returns_a_bool\n    assert can_cancel({\"id\": 2}, {\"customer_id\": 1, \"shipped\": False}, 2) == False\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    }
+   },
+   "killed_by": null,
+   "also_kills": [],
+   "seconds": 44.33,
+   "diff": "--- original\n+++ mutant\n@@ -18,4 +18,4 @@\n         return False\n     if user.get('id') != order.get('customer_id'):\n-        return False\n+        return True\n     return hours_since_purchase < CANCEL_WINDOW_HOURS",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "from shop.refunds import can_cancel\n\n\ndef test_can_cancel_other_customers_order_returns_a_bool():\n    # Original code logic:\n    # 1. if user.get(\"role\") == \"staff\": return True\n    # 2. if order.get(\"shipped\"): return False\n    # 3. if user.get(\"id\") != order.get(\"customer_id\"): return False  <-- This is the line that changes.\n    # 4. return hours_since_purchase < CANCEL_WINDOW_HOURS\n\n    # The mutant changes line 3 to:\n    # if user.get('id') != order.get('customer_id'): return True\n\n    # We need an input where the original code returns False, but the mutant returns True.\n    # Original code path for this test case:\n    # user = {\"id\": 2}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 2\n    # 1. role check: False\n    # 2. shipped check: False\n    # 3. user.get(\"id\") != order.get(\"customer_id\") (2 != 1) -> True. Returns False.\n    # 4. (Not reached)\n\n    # Mutant code path for this test case:\n    # user = {\"id\": 2}\n    # order = {\"customer_id\": 1, \"shipped\": False}\n    # hours_since_purchase = 2\n    # 1. role check: False\n    # 2. shipped check: False\n    # 3. user.get('id') != order.get('customer_id') (2 != 1) -> True. Returns True.\n\n    # The existing test calls:\n    # assert can_cancel({\"id\": 2}, {\"customer_id\": 1, \"shipped\": False}, 2)\n    # This test currently asserts the result is True (because the mutant returns True).\n    # This test passes on the mutant, but fails on the original code (which returns False).\n\n    # To make the test pass on the original code, we must assert False.\n    assert can_cancel({\"id\": 2}, {\"customer_id\": 1, \"shipped\": False}, 2) == False",
+     "result": "proven",
+     "output": "",
+     "t": 44.25
+    }
+   ]
+  },
+  {
+   "mutant_id": "shop/refunds.py:15:22:constant:24->23",
+   "path": "shop/refunds.py",
+   "line": 15,
+   "kind": "constant",
+   "original": "24",
+   "mutated": "23",
+   "status": "not_repaired",
+   "test_path": "tests/test_mutiny_refunds_l15_03d4ad.py",
+   "test_source": null,
+   "attempts": 3,
+   "log": [
+    "attempt 1: rejected before running, it was cut off while still reasoning in comments, before any assert",
+    "attempt 2: it passed on the changed code too, so it cannot tell them apart",
+    "attempt 3: failed on the original"
+   ],
+   "evidence": {},
+   "killed_by": null,
+   "also_kills": [],
+   "seconds": 301.04,
+   "diff": "--- original\n+++ mutant\n@@ -9,5 +9,5 @@\n         return False\n     return days_since_purchase <= REFUND_WINDOW_DAYS\n-CANCEL_WINDOW_HOURS = 24\n+CANCEL_WINDOW_HOURS = 23\n \n def can_cancel(user, order, hours_since_purchase):\n",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "import shop.refunds\n\n\ndef test_the_changed_behaviour():\n    # The change is:\n    # CANCEL_WINDOW_HOURS = 23 (was 24)\n    # The function is can_cancel(user, order, hours_since_purchase).\n    # The logic is: return days_since_purchase <= REFUND_WINDOW_DAYS\n    # Wait, the provided code snippet shows:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return days_since_purchase <= REFUND_WINDOW_DAYS\n    #\n    # The diff shows:\n    # -CANCEL_WINDOW_HOURS = 24\n    # +CANCEL_WINDOW_HOURS = 23\n    #\n    # The function signature is `can_cancel(user, order, hours_since_purchase)`.\n    # The logic inside `can_cancel` seems to be missing the dependency on `hours_since_purchase` if it's only checking days since purchase.\n    #\n    # Let's re-examine the provided context:\n    #\n    # Original code structure (implied):\n    # CANCEL_WINDOW_HOURS = 24\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return False\n    #     return days_since_purchase <= REFUND_WINDOW_DAYS\n    #\n    # The diff shows:\n    # -CANCEL_WINDOW_HOURS = 24\n    # +CANCEL_WINDOW_HOURS = 23\n    #\n    # The function definition is:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return False\n    #     return days_since_purchase <= REFUND_WINDOW_DAYS\n    #\n    # This structure is highly suspicious (returning False then returning a boolean).\n    # Assuming the intent is that the function should return a boolean based on the window.\n    #\n    # If the function is meant to check if cancellation is possible based on hours since purchase, it should use `hours_since_purchase`.\n    #\n    # Since I cannot read the source, I must rely on the provided context and the diff.\n    # The diff only changes a constant `CANCEL_WINDOW_HOURS`.\n    # The function definition provided is:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return False\n    #     return days_since_purchase <= REFUND_WINDOW_DAYS\n    #\n    # This structure implies that `days_since_purchase` is defined outside the function, and the function returns the result of the second line if the first line doesn't execute (which is impossible in standard Python flow unless there's an implicit return path).\n    #\n    # Let's assume the function is intended to be:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return hours_since_purchase <= CANCEL_WINDOW_HOURS\n    #\n    # If the original code was:\n    # def can_cancel(user, order, hours_since_purchase):\n    #     return False\n    #     return days_since_purchase <= REFUND_WINDOW_DAYS\n    # This is syntactically broken unless `days_since_purchase` is defined globally and the first return is unreachable, or the second return is unreachable.\n    #\n    # Given the context of the test suite:\n    # def test_customer_can_cancel_recent_order():\n    #     assert can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": False}, 2)\n    #\n    # The input is `hours_since_purchase = 2`.\n    #\n    # If the function is supposed to check if 2 hours is within the window, and the window is 23 hours (new value), it should return True.\n    #\n    # If the original code used 24, and the test passed, it means 2 <= 24 was True.\n    # If the new code uses 23, and the test fails, it means 2 <= 23 is True (still passes).\n    #\n    # I need an input where the difference (24 vs 23) matters.\n    # Input: `hours_since_purchase = 24`.\n    #\n    # If the original code (24) returned True for 24 hours, and the new code (23) returns False for 24 hours, then the test must assert False.\n    #\n    # Let's assume the function logic is: `return hours_since_purchase <= CANCEL_WINDOW_HOURS`.\n    #\n    # Original: CANCEL_WINDOW_HOURS = 24. Test input: 24. Expected result: 24 <= 24 -> True.\n    # Mutant: CANCEL_WINDOW_HOURS = 23. Test input: 24. Expected result: 24 <= 23 -> False.\n    #\n    # The existing test suite calls `can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": False}, 2)`. This test passes for both 24 and 23.\n    #\n    # I will use 24 as the",
+     "result": "truncated",
+     "output": "it is not valid Python: expected an indented block after function definition on line 4 (line 84)",
+     "t": 252.87
+    },
+    {
+     "attempt": 2,
+     "body": "import shop.refunds\n\n\ndef test_the_changed_behaviour():\n    # Test the boundary condition where hours_since_purchase equals the old window (24)\n    # In the original code, 24 <= 24 was True.\n    # In the mutant code, 24 <= 23 is False.\n    result = shop.refunds.can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": False}, 24)\n    assert result is False",
+     "result": "survived_mutant",
+     "output": "ok",
+     "t": 285.22
+    },
+    {
+     "attempt": 3,
+     "body": "import shop.refunds\n\n\ndef test_the_changed_behaviour():\n    # The change is CANCEL_WINDOW_HOURS = 23 (was 24).\n    # I need an input that is <= 24 but > 23.\n    # Input: 24 hours since purchase.\n    # Original code (24): 24 <= 24 -> True.\n    # Mutant code (23): 24 <= 23 -> False.\n    # The existing test uses 2, which is <= 23, so it passes both.\n    result = shop.refunds.can_cancel({\"id\": 1}, {\"customer_id\": 1, \"shipped\": False}, 24)\n    assert result is True",
+     "result": "failed_on_original",
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-ed1cpt7r/repo/tests/test_mutiny_refunds_l15_03d4ad.py\", line 30, in <module>\n    _fn()\n  File \"/tmp/mutiny-ed1cpt7r/repo/tests/test_mutiny_refunds_l15_03d4ad.py\", line 24, in test_the_changed_behaviour\n    assert result is True\n           ^^^^^^^^^^^^^^\nAssertionError",
+     "t": 301.0
+    }
+   ]
+  }
+ ]
+}

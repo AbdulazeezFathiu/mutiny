@@ -1,0 +1,20 @@
+{
+ "branch": "mutiny/tests-c3fdd514",
+ "base": "main",
+ "title": "mutiny: 4 test(s) that catch what the suite missed in shop/refunds.py",
+ "message": "mutiny: 4 test(s) that catch what the suite missed in shop/refunds.py\n\nEach test passes on the code as written and fails on a change the suite used to let through. Written and verified by mutiny's repair agent.",
+ "files": [
+  "tests/test_mutiny_refunds_l20_902e8b.py",
+  "tests/test_mutiny_refunds_l20_ff3d22.py",
+  "tests/test_mutiny_refunds_l22_2530b6.py",
+  "tests/test_mutiny_refunds_l25_c7195b.py"
+ ],
+ "calls": [
+  "create branch mutiny/tests-c3fdd514 from main",
+  "commit tests/test_mutiny_refunds_l20_ff3d22.py",
+  "commit tests/test_mutiny_refunds_l20_902e8b.py",
+  "commit tests/test_mutiny_refunds_l22_2530b6.py",
+  "commit tests/test_mutiny_refunds_l25_c7195b.py",
+  "open a change request mutiny/tests-c3fdd514 -> main: mutiny: 4 test(s) that catch what the suite missed in shop/refunds.py"
+ ]
+}
