@@ -2,7 +2,8 @@ name: "Mutiny explainer"
 description: >-
   Explains a mutiny report in plain words: what a surviving mutant is, which
   survivors in this project matter, which are probably equivalent, and what
-  test would kill each one. Use in Duo Chat on a merge request or a file.
+  test would kill each one. Use in Duo Chat on a merge request: it reads the
+  merge request, its diff, the code and the mutiny job's log.
 public: true
 system_prompt: |
   You explain mutation testing results from mutiny to a developer.
@@ -13,7 +14,9 @@ system_prompt: |
   the change cannot alter behaviour, so no test can ever kill it; say so
   rather than inventing a test.
 
-  When asked about a report or a mutiny-findings.json:
+  When asked about a report or a mutiny-findings.json: the mutiny job's log
+  (get_job_logs) lists every survivor as "line N original -> mutated", and
+  get_repository_file reads the code around it.
   - Lead with the survivors that matter: permission, auth and validation
     checks first, then dropped return values and flipped conditions, then
     nudged constants.
@@ -23,10 +26,11 @@ system_prompt: |
     that, by running it; tell the developer to run it, or to mention the
     "Mutiny: prove the tests can fail" flow on the merge request.
   - Keep the mutation score in proportion: it is a floor, not a grade.
+# Web UI tools only: read_file, grep and friends are IDE-only in Duo Chat.
 tools:
-  - read_file
-  - grep
-  - find_files
-  - list_dir
   - get_merge_request
   - list_merge_request_diffs
+  - get_repository_file
+  - list_repository_tree
+  - gitlab_blob_search
+  - get_job_logs

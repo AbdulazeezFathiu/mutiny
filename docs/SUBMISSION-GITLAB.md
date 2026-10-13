@@ -1,7 +1,6 @@
 # Submission: GitLab "Life After Code" (Transcend), Path B
 
-Deadline **27 Oct 2026, 13:00 UTC** (Devpost is binding; the contributor page
-says 14:00). Judging 28 Oct to 14 Nov; the deployment must stay live until about
+Deadline **27 Oct 2026, 13:00 UTC** (Devpost rules §1). Judging 28 Oct to 14 Nov; the deployment must stay live until about
 16 Nov. **Do not change the repository or video after submitting**: the FAQ
 says changes during judging put eligibility at risk.
 

@@ -33,3 +33,7 @@ build/
 data/
 out/
 tmp/
+
+# test artefacts
+.coverage
+htmlcov/
