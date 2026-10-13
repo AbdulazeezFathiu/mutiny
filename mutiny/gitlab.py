@@ -66,7 +66,7 @@ def codequality(findings: dict, root: str | None = None) -> list:
         what = (f"{s['original']} -> {s['mutated']}" if s["kind"] != "semantic"
                 else s["mutated"])
         out.append({
-            "description": (("Untested guard (validation, auth or escaping code): " if sec else
+            "description": (("Untested guard (permission, auth or validation code): " if sec else
                              "No test notices this change: ") + what
                             + ". The suite passes with it applied."),
             "check_name": f"mutiny/{s['kind']}" + ("/security" if sec else ""),
