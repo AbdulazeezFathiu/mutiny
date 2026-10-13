@@ -1039,9 +1039,13 @@ def test_a_hung_suite_and_everything_it_spawned_are_reaped():
     marker = f"mutiny-orphan-probe-{os.getpid()}"
 
     def sleepers():
-        out = sp.run(["bash", "-c", f'pgrep -f "{marker}" | wc -l'],
-                     capture_output=True, text=True).stdout.strip()
-        return int(out or 0)
+        # pgrep directly, not through `bash -c "pgrep ... | wc -l"`: that bash
+        # carries the marker in its own command line, so on a pgrep that does
+        # not skip its parent shell the probe counted itself and the test
+        # failed on a clean machine.
+        out = sp.run(["pgrep", "-f", marker],
+                     capture_output=True, text=True).stdout
+        return len(out.split())
 
     d = tempfile.mkdtemp(prefix="mutiny-unit-")
     os.makedirs(os.path.join(d, "tests"))
