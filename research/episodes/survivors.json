@@ -1,0 +1,5282 @@
+{
+"python-slugify": {
+"score": 0.8414,
+"killed": 313,
+"survived": 59,
+"errored": 17,
+"flaky": 0,
+"seconds": 28.92,
+"survivors": [
+{
+"id": "slugify/__main__.py:15:34:constant:'Text to slugify'->''",
+"path": "slugify/__main__.py",
+"line": 15,
+"col": 34,
+"kind": "constant",
+"original": "'Text to slugify'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:11:49:constant:'Slug string'->''",
+"path": "slugify/__main__.py",
+"line": 11,
+"col": 49,
+"kind": "constant",
+"original": "'Slug string'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:13:56:constant:'Input'->''",
+"path": "slugify/__main__.py",
+"line": 13,
+"col": 56,
+"kind": "constant",
+"original": "'Input'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:17:34:constant:'Take the text from STDIN'->''",
+"path": "slugify/__main__.py",
+"line": 17,
+"col": 34,
+"kind": "constant",
+"original": "'Take the text from STDIN'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:20:29:constant:'Do not convert HTML entities to unicode'->''",
+"path": "slugify/__main__.py",
+"line": 20,
+"col": 29,
+"kind": "constant",
+"original": "'Do not convert HTML entities to unicode'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:22:29:constant:'Do not convert HTML decimal to unicode'->''",
+"path": "slugify/__main__.py",
+"line": 22,
+"col": 29,
+"kind": "constant",
+"original": "'Do not convert HTML decimal to unicode'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:24:29:constant:'Do not convert HTML hexadecimal to unicode'->''",
+"path": "slugify/__main__.py",
+"line": 24,
+"col": 29,
+"kind": "constant",
+"original": "'Do not convert HTML hexadecimal to unicode'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:26:29:constant:'Output string length, 0 for no limit'->''",
+"path": "slugify/__main__.py",
+"line": 26,
+"col": 29,
+"kind": "constant",
+"original": "'Output string length, 0 for no limit'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:28:29:constant:'Truncate to complete word even if length ends up shorter than --max_length'->''",
+"path": "slugify/__main__.py",
+"line": 28,
+"col": 29,
+"kind": "constant",
+"original": "'Truncate to complete word even if length ends up shorter than --max_length'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:30:29:constant:'When set and --max_length > 0 return whole words in the initial order'->''",
+"path": "slugify/__main__.py",
+"line": 30,
+"col": 29,
+"kind": "constant",
+"original": "'When set and --max_length > 0 return whole words in the initial order'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:32:29:constant:'Separator between words. By default '->''",
+"path": "slugify/__main__.py",
+"line": 32,
+"col": 29,
+"kind": "constant",
+"original": "'Separator between words. By default '",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:34:29:constant:'Words to discount'->''",
+"path": "slugify/__main__.py",
+"line": 34,
+"col": 29,
+"kind": "constant",
+"original": "'Words to discount'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:36:29:constant:'Python regex pattern for disallowed characters'->''",
+"path": "slugify/__main__.py",
+"line": 36,
+"col": 29,
+"kind": "constant",
+"original": "'Python regex pattern for disallowed characters'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:38:29:constant:'Activate case sensitivity'->''",
+"path": "slugify/__main__.py",
+"line": 38,
+"col": 29,
+"kind": "constant",
+"original": "'Activate case sensitivity'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:40:29:constant:'Additional replacement rules e.g. \"|->or\", \"%%->percent\".'->''",
+"path": "slugify/__main__.py",
+"line": 40,
+"col": 29,
+"kind": "constant",
+"original": "'Additional replacement rules e.g. \"|->or\", \"%%->percent\".'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:42:29:constant:'Allow unicode characters'->''",
+"path": "slugify/__main__.py",
+"line": 42,
+"col": 29,
+"kind": "constant",
+"original": "'Allow unicode characters'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:45:29:constant:'Slug algorithm (legacy default; modern explicitly opts into changed output)'->''",
+"path": "slugify/__main__.py",
+"line": 45,
+"col": 29,
+"kind": "constant",
+"original": "'Slug algorithm (legacy default; modern explicitly opts into changed output)'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:47:56:constant:'Transliteration backend (auto preserves legacy preference)'->''",
+"path": "slugify/__main__.py",
+"line": 47,
+"col": 56,
+"kind": "constant",
+"original": "'Transliteration backend (auto preserves legacy preference)'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:49:29:constant:'Apply replacement rules before, after, or both sides of cleanup'->''",
+"path": "slugify/__main__.py",
+"line": 49,
+"col": 29,
+"kind": "constant",
+"original": "'Apply replacement rules before, after, or both sides of cleanup'",
+"mutated": "''",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/__main__.py:61:35:constant:1->2",
+"path": "slugify/__main__.py",
+"line": 61,
+"col": 35,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "998f2f2d2c76e0d91dc9879163e282ec802ba386c38d3700b4ff24cff45c27ec"
+},
+{
+"id": "slugify/_legacy.py:64:59:constant:'anyascii'->''",
+"path": "slugify/_legacy.py",
+"line": 64,
+"col": 59,
+"kind": "constant",
+"original": "'anyascii'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:64:34:constant:'anyascii'->''",
+"path": "slugify/_legacy.py",
+"line": 64,
+"col": 34,
+"kind": "constant",
+"original": "'anyascii'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:71:26:constant:False->True",
+"path": "slugify/_legacy.py",
+"line": 71,
+"col": 26,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:93:15:compare:<-><=",
+"path": "slugify/_legacy.py",
+"line": 93,
+"col": 15,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:120:42:constant:'both'->''",
+"path": "slugify/_legacy.py",
+"line": 120,
+"col": 42,
+"kind": "constant",
+"original": "'both'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:121:23:constant:'auto'->''",
+"path": "slugify/_legacy.py",
+"line": 121,
+"col": 23,
+"kind": "constant",
+"original": "'auto'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:107:21:constant:True->False",
+"path": "slugify/_legacy.py",
+"line": 107,
+"col": 21,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:108:20:constant:True->False",
+"path": "slugify/_legacy.py",
+"line": 108,
+"col": 20,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:109:24:constant:True->False",
+"path": "slugify/_legacy.py",
+"line": 109,
+"col": 24,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:110:22:constant:0->1",
+"path": "slugify/_legacy.py",
+"line": 110,
+"col": 22,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:110:22:constant:0->-1",
+"path": "slugify/_legacy.py",
+"line": 110,
+"col": 22,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:111:26:constant:False->True",
+"path": "slugify/_legacy.py",
+"line": 111,
+"col": 26,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:113:23:constant:False->True",
+"path": "slugify/_legacy.py",
+"line": 113,
+"col": 23,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:116:22:constant:True->False",
+"path": "slugify/_legacy.py",
+"line": 116,
+"col": 22,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:118:26:constant:False->True",
+"path": "slugify/_legacy.py",
+"line": 118,
+"col": 26,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:127:36:constant:'ignore'->''",
+"path": "slugify/_legacy.py",
+"line": 127,
+"col": 36,
+"kind": "constant",
+"original": "'ignore'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:128:48:constant:'post'->''",
+"path": "slugify/_legacy.py",
+"line": 128,
+"col": 48,
+"kind": "constant",
+"original": "'post'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:129:25:constant:\"replacement_stage must be 'both', 'pre' or 'post'\"->''",
+"path": "slugify/_legacy.py",
+"line": 129,
+"col": 25,
+"kind": "constant",
+"original": "\"replacement_stage must be 'both', 'pre' or 'post'\"",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:130:49:constant:'unidecode'->''",
+"path": "slugify/_legacy.py",
+"line": 130,
+"col": 49,
+"kind": "constant",
+"original": "'unidecode'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:130:62:constant:'anyascii'->''",
+"path": "slugify/_legacy.py",
+"line": 130,
+"col": 62,
+"kind": "constant",
+"original": "'anyascii'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:155:54:constant:'post'->''",
+"path": "slugify/_legacy.py",
+"line": 155,
+"col": 54,
+"kind": "constant",
+"original": "'post'",
+"mutated": "''",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:159:20:constant:0->-1",
+"path": "slugify/_legacy.py",
+"line": 159,
+"col": 20,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/_legacy.py:159:7:compare:>->>=",
+"path": "slugify/_legacy.py",
+"line": 159,
+"col": 7,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "3a75db994fcfdbe0404f192533bbbff830f145c50eb03790002ca97f353dbcf2"
+},
+{
+"id": "slugify/slugify.py:22:29:constant:'(?<=\\\\d),(?=\\\\d)'->''",
+"path": "slugify/slugify.py",
+"line": 22,
+"col": 29,
+"kind": "constant",
+"original": "'(?<=\\\\d),(?=\\\\d)'",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:34:11:constant:55296->55295",
+"path": "slugify/slugify.py",
+"line": 34,
+"col": 11,
+"kind": "constant",
+"original": "55296",
+"mutated": "55295",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:34:30:constant:57343->57344",
+"path": "slugify/slugify.py",
+"line": 34,
+"col": 30,
+"kind": "constant",
+"original": "57343",
+"mutated": "57344",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:45:67:constant:10->0",
+"path": "slugify/slugify.py",
+"line": 45,
+"col": 67,
+"kind": "constant",
+"original": "10",
+"mutated": "0",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:65:59:constant:'anyascii'->''",
+"path": "slugify/slugify.py",
+"line": 65,
+"col": 59,
+"kind": "constant",
+"original": "'anyascii'",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:65:34:constant:'anyascii'->''",
+"path": "slugify/slugify.py",
+"line": 65,
+"col": 34,
+"kind": "constant",
+"original": "'anyascii'",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:110:33:binop:-->+",
+"path": "slugify/slugify.py",
+"line": 110,
+"col": 33,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:117:11:compare:>->>=",
+"path": "slugify/slugify.py",
+"line": 117,
+"col": 11,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:142:26:constant:'max_length must be an int, not '->''",
+"path": "slugify/slugify.py",
+"line": 142,
+"col": 26,
+"kind": "constant",
+"original": "'max_length must be an int, not '",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:144:26:constant:'separator must be str, not '->''",
+"path": "slugify/slugify.py",
+"line": 144,
+"col": 26,
+"kind": "constant",
+"original": "'separator must be str, not '",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:151:49:constant:'unidecode'->''",
+"path": "slugify/slugify.py",
+"line": 151,
+"col": 49,
+"kind": "constant",
+"original": "'unidecode'",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:190:22:constant:0->-1",
+"path": "slugify/slugify.py",
+"line": 190,
+"col": 22,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/slugify.py:219:25:constant:\"algorithm must be 'legacy' or 'modern'\"->''",
+"path": "slugify/slugify.py",
+"line": 219,
+"col": 25,
+"kind": "constant",
+"original": "\"algorithm must be 'legacy' or 'modern'\"",
+"mutated": "''",
+"file_sha256": "81f6b705b8b34d6c816f9561441fa35e83d79af71a260dceb60f9e0b566a3bb9"
+},
+{
+"id": "slugify/special.py:13:62:constant:0->1",
+"path": "slugify/special.py",
+"line": 13,
+"col": 62,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "167edef5987b4c9b63d6a5f5864d34aff1adcbcbfd896809c05b5549f3f07856"
+},
+{
+"id": "slugify/special.py:13:62:constant:0->-1",
+"path": "slugify/special.py",
+"line": 13,
+"col": 62,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "167edef5987b4c9b63d6a5f5864d34aff1adcbcbfd896809c05b5549f3f07856"
+},
+{
+"id": "slugify/special.py:13:11:boolop:and->or",
+"path": "slugify/special.py",
+"line": 13,
+"col": 11,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "167edef5987b4c9b63d6a5f5864d34aff1adcbcbfd896809c05b5549f3f07856"
+}
+]
+},
+"python-semver": {
+"score": 0.7882,
+"killed": 402,
+"survived": 108,
+"errored": 14,
+"flaky": 0,
+"seconds": 58.47,
+"survivors": [
+{
+"id": "src/semver/__main__.py:21:7:compare:==->!=",
+"path": "src/semver/__main__.py",
+"line": 21,
+"col": 7,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:23:17:constant:0->1",
+"path": "src/semver/__main__.py",
+"line": 23,
+"col": 17,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:23:19:constant:0->1",
+"path": "src/semver/__main__.py",
+"line": 23,
+"col": 19,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:23:19:constant:0->-1",
+"path": "src/semver/__main__.py",
+"line": 23,
+"col": 19,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:23:17:constant:0->-1",
+"path": "src/semver/__main__.py",
+"line": 23,
+"col": 17,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:28:15:constant:'__main__'->''",
+"path": "src/semver/__main__.py",
+"line": 28,
+"col": 15,
+"kind": "constant",
+"original": "'__main__'",
+"mutated": "''",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:29:27:constant:1->0",
+"path": "src/semver/__main__.py",
+"line": 29,
+"col": 27,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/__main__.py:29:27:constant:1->2",
+"path": "src/semver/__main__.py",
+"line": 29,
+"col": 27,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "9ac50bab82dbd0057c2b8aee9619b4173cc93bca0c0afe761a37131b6b7c8b0b"
+},
+{
+"id": "src/semver/_deprecated.py:53:28:constant:'Deprecated since version {v}. '->''",
+"path": "src/semver/_deprecated.py",
+"line": 53,
+"col": 28,
+"kind": "constant",
+"original": "'Deprecated since version {v}. '",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:56:28:constant:'This function will be removed in semver 3.'->''",
+"path": "src/semver/_deprecated.py",
+"line": 56,
+"col": 28,
+"kind": "constant",
+"original": "'This function will be removed in semver 3.'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:61:28:constant:'Use {r!r} instead.'->''",
+"path": "src/semver/_deprecated.py",
+"line": 61,
+"col": 28,
+"kind": "constant",
+"original": "'Use {r!r} instead.'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:63:28:constant:\"Use the respective 'semver.Version.{r}' instead.\"->''",
+"path": "src/semver/_deprecated.py",
+"line": 63,
+"col": 28,
+"kind": "constant",
+"original": "\"Use the respective 'semver.Version.{r}' instead.\"",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:66:12:boolop:or->and",
+"path": "src/semver/_deprecated.py",
+"line": 66,
+"col": 12,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:70:14:constant:' '->''",
+"path": "src/semver/_deprecated.py",
+"line": 70,
+"col": 14,
+"kind": "constant",
+"original": "' '",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:87:12:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 87,
+"col": 12,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:88:11:constant:'Still under investigation, see #258.'->''",
+"path": "src/semver/_deprecated.py",
+"line": 88,
+"col": 11,
+"kind": "constant",
+"original": "'Still under investigation, see #258.'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:116:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 116,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:145:20:constant:'semver.version.Version.parse'->''",
+"path": "src/semver/_deprecated.py",
+"line": 145,
+"col": 20,
+"kind": "constant",
+"original": "'semver.version.Version.parse'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:145:60:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 145,
+"col": 60,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:173:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 173,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:201:20:constant:'max'->''",
+"path": "src/semver/_deprecated.py",
+"line": 201,
+"col": 20,
+"kind": "constant",
+"original": "'max'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:201:35:constant:'2.10.2'->''",
+"path": "src/semver/_deprecated.py",
+"line": 201,
+"col": 35,
+"kind": "constant",
+"original": "'2.10.2'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:220:35:constant:'2.10.2'->''",
+"path": "src/semver/_deprecated.py",
+"line": 220,
+"col": 35,
+"kind": "constant",
+"original": "'2.10.2'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:220:20:constant:'min'->''",
+"path": "src/semver/_deprecated.py",
+"line": 220,
+"col": 20,
+"kind": "constant",
+"original": "'min'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:239:20:constant:'str(versionobject)'->''",
+"path": "src/semver/_deprecated.py",
+"line": 239,
+"col": 20,
+"kind": "constant",
+"original": "'str(versionobject)'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:239:50:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 239,
+"col": 50,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:261:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 261,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:279:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 279,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:297:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 297,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:316:35:constant:'rc'->''",
+"path": "src/semver/_deprecated.py",
+"line": 316,
+"col": 35,
+"kind": "constant",
+"original": "'rc'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:315:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 315,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:334:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 334,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:353:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 353,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:375:20:constant:'2.10.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 375,
+"col": 20,
+"kind": "constant",
+"original": "'2.10.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:399:44:constant:'semver.cli.cmd_bump'->''",
+"path": "src/semver/_deprecated.py",
+"line": 399,
+"col": 44,
+"kind": "constant",
+"original": "'semver.cli.cmd_bump'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:399:75:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 399,
+"col": 75,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:400:46:constant:'semver.cli.cmd_check'->''",
+"path": "src/semver/_deprecated.py",
+"line": 400,
+"col": 46,
+"kind": "constant",
+"original": "'semver.cli.cmd_check'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:402:29:constant:'semver.cli.cmd_compare'->''",
+"path": "src/semver/_deprecated.py",
+"line": 402,
+"col": 29,
+"kind": "constant",
+"original": "'semver.cli.cmd_compare'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:400:78:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 400,
+"col": 78,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:402:63:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 402,
+"col": 63,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:405:29:constant:'semver.cli.cmd_nextver'->''",
+"path": "src/semver/_deprecated.py",
+"line": 405,
+"col": 29,
+"kind": "constant",
+"original": "'semver.cli.cmd_nextver'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:405:63:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 405,
+"col": 63,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:408:30:constant:'semver.cli.createparser'->''",
+"path": "src/semver/_deprecated.py",
+"line": 408,
+"col": 30,
+"kind": "constant",
+"original": "'semver.cli.createparser'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:408:65:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 408,
+"col": 65,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:410:42:constant:'semver.cli.process'->''",
+"path": "src/semver/_deprecated.py",
+"line": 410,
+"col": 42,
+"kind": "constant",
+"original": "'semver.cli.process'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:410:72:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 410,
+"col": 72,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:411:36:constant:'semver.cli.main'->''",
+"path": "src/semver/_deprecated.py",
+"line": 411,
+"col": 36,
+"kind": "constant",
+"original": "'semver.cli.main'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/_deprecated.py:411:63:constant:'3.0.0'->''",
+"path": "src/semver/_deprecated.py",
+"line": 411,
+"col": 63,
+"kind": "constant",
+"original": "'3.0.0'",
+"mutated": "''",
+"file_sha256": "38e5fe01e698f90a892b6810184f2974913187fd774cffbd012640920a829ade"
+},
+{
+"id": "src/semver/cli.py:41:32:constant:'bump'->''",
+"path": "src/semver/cli.py",
+"line": 41,
+"col": 32,
+"kind": "constant",
+"original": "'bump'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:41:40:constant:'-h'->''",
+"path": "src/semver/cli.py",
+"line": 41,
+"col": 40,
+"kind": "constant",
+"original": "'-h'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:95:47:constant:'%(prog)s '->''",
+"path": "src/semver/cli.py",
+"line": 95,
+"col": 47,
+"kind": "constant",
+"original": "'%(prog)s '",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:100:50:constant:'Compare two versions'->''",
+"path": "src/semver/cli.py",
+"line": 100,
+"col": 50,
+"kind": "constant",
+"original": "'Compare two versions'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:102:49:constant:'First version'->''",
+"path": "src/semver/cli.py",
+"line": 102,
+"col": 49,
+"kind": "constant",
+"original": "'First version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:103:49:constant:'Second version'->''",
+"path": "src/semver/cli.py",
+"line": 103,
+"col": 49,
+"kind": "constant",
+"original": "'Second version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:106:44:constant:'Bumps a version'->''",
+"path": "src/semver/cli.py",
+"line": 106,
+"col": 44,
+"kind": "constant",
+"original": "'Bumps a version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:108:42:constant:'Bump commands'->''",
+"path": "src/semver/cli.py",
+"line": 108,
+"col": 42,
+"kind": "constant",
+"original": "'Bump commands'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:112:36:constant:'Bump the major part of the version'->''",
+"path": "src/semver/cli.py",
+"line": 112,
+"col": 36,
+"kind": "constant",
+"original": "'Bump the major part of the version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:113:36:constant:'Bump the minor part of the version'->''",
+"path": "src/semver/cli.py",
+"line": 113,
+"col": 36,
+"kind": "constant",
+"original": "'Bump the minor part of the version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:114:36:constant:'Bump the patch part of the version'->''",
+"path": "src/semver/cli.py",
+"line": 114,
+"col": 36,
+"kind": "constant",
+"original": "'Bump the patch part of the version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:115:41:constant:'Bump the prerelease part of the version'->''",
+"path": "src/semver/cli.py",
+"line": 115,
+"col": 41,
+"kind": "constant",
+"original": "'Bump the prerelease part of the version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:116:36:constant:'Bump the build part of the version'->''",
+"path": "src/semver/cli.py",
+"line": 116,
+"col": 36,
+"kind": "constant",
+"original": "'Bump the build part of the version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:118:39:constant:'Version to raise'->''",
+"path": "src/semver/cli.py",
+"line": 118,
+"col": 39,
+"kind": "constant",
+"original": "'Version to raise'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:122:22:constant:'Checks if a string is a valid semver version'->''",
+"path": "src/semver/cli.py",
+"line": 122,
+"col": 22,
+"kind": "constant",
+"original": "'Checks if a string is a valid semver version'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:125:46:constant:'Version to check'->''",
+"path": "src/semver/cli.py",
+"line": 125,
+"col": 46,
+"kind": "constant",
+"original": "'Version to check'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:129:8:constant:'nextver'->''",
+"path": "src/semver/cli.py",
+"line": 129,
+"col": 8,
+"kind": "constant",
+"original": "'nextver'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:129:24:constant:'Determines the next version, taking prereleases into account.'->''",
+"path": "src/semver/cli.py",
+"line": 129,
+"col": 24,
+"kind": "constant",
+"original": "'Determines the next version, taking prereleases into account.'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:132:48:constant:'Version to raise'->''",
+"path": "src/semver/cli.py",
+"line": 132,
+"col": 48,
+"kind": "constant",
+"original": "'Version to raise'",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:134:21:constant:\"One of 'major', 'minor', 'patch', or 'prerelease'\"->''",
+"path": "src/semver/cli.py",
+"line": 134,
+"col": 21,
+"kind": "constant",
+"original": "\"One of 'major', 'minor', 'patch', or 'prerelease'\"",
+"mutated": "''",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:174:15:constant:2->3",
+"path": "src/semver/cli.py",
+"line": 174,
+"col": 15,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:174:15:constant:2->1",
+"path": "src/semver/cli.py",
+"line": 174,
+"col": 15,
+"kind": "constant",
+"original": "2",
+"mutated": "1",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/cli.py:174:8:return:the value->None",
+"path": "src/semver/cli.py",
+"line": 174,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "1f0be99ea70df791b7388354e1c2e0a2e4470ad5a146cb8a8217e13d6b4639ec"
+},
+{
+"id": "src/semver/version.py:39:12:constant:'T'->''",
+"path": "src/semver/version.py",
+"line": 39,
+"col": 12,
+"kind": "constant",
+"original": "'T'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:40:16:constant:'T_cmp'->''",
+"path": "src/semver/version.py",
+"line": 40,
+"col": 16,
+"kind": "constant",
+"original": "'T_cmp'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:181:31:constant:' is not a valid '->''",
+"path": "src/semver/version.py",
+"line": 181,
+"col": 31,
+"kind": "constant",
+"original": "' is not a valid '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:181:53:constant:'. It may only consist of dot-separated identifiers, made of alphanumerics and hyphens.'->''",
+"path": "src/semver/version.py",
+"line": 181,
+"col": 53,
+"kind": "constant",
+"original": "'. It may only consist of dot-separated identifiers, made of alphanumerics and hyphens.'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:190:24:constant:1->2",
+"path": "src/semver/version.py",
+"line": 190,
+"col": 24,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:190:27:constant:0->1",
+"path": "src/semver/version.py",
+"line": 190,
+"col": 27,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:190:27:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 190,
+"col": 27,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:197:51:constant:'0'->''",
+"path": "src/semver/version.py",
+"line": 197,
+"col": 51,
+"kind": "constant",
+"original": "'0'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:198:20:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 198,
+"col": 20,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:308:59:constant:1->2",
+"path": "src/semver/version.py",
+"line": 308,
+"col": 59,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:308:59:constant:1->0",
+"path": "src/semver/version.py",
+"line": 308,
+"col": 59,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:418:55:constant:'prerelease token'->''",
+"path": "src/semver/version.py",
+"line": 418,
+"col": 55,
+"kind": "constant",
+"original": "'prerelease token'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:449:68:constant:'build token'->''",
+"path": "src/semver/version.py",
+"line": 449,
+"col": 68,
+"kind": "constant",
+"original": "'build token'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:484:18:constant:'Expected str, bytes, dict, tuple, list, or '->''",
+"path": "src/semver/version.py",
+"line": 484,
+"col": 18,
+"kind": "constant",
+"original": "'Expected str, bytes, dict, tuple, list, or '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:484:75:constant:' instance, but got '->''",
+"path": "src/semver/version.py",
+"line": 484,
+"col": 75,
+"kind": "constant",
+"original": "' instance, but got '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:530:18:constant:'Invalid part. Expected one of '->''",
+"path": "src/semver/version.py",
+"line": 530,
+"col": 18,
+"kind": "constant",
+"original": "'Invalid part. Expected one of '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:530:60:constant:', but got '->''",
+"path": "src/semver/version.py",
+"line": 530,
+"col": 60,
+"kind": "constant",
+"original": "', but got '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:549:20:constant:'prerelease token'->''",
+"path": "src/semver/version.py",
+"line": 549,
+"col": 20,
+"kind": "constant",
+"original": "'prerelease token'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:563:72:constant:'.'->''",
+"path": "src/semver/version.py",
+"line": 563,
+"col": 72,
+"kind": "constant",
+"original": "'.'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:618:56:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 618,
+"col": 56,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:627:24:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 627,
+"col": 24,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:645:37:constant:4->3",
+"path": "src/semver/version.py",
+"line": 645,
+"col": 37,
+"kind": "constant",
+"original": "4",
+"mutated": "3",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:645:37:constant:4->0",
+"path": "src/semver/version.py",
+"line": 645,
+"col": 37,
+"kind": "constant",
+"original": "4",
+"mutated": "0",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:685:39:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 685,
+"col": 39,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:701:19:constant:0->1",
+"path": "src/semver/version.py",
+"line": 701,
+"col": 19,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:702:23:constant:0->-1",
+"path": "src/semver/version.py",
+"line": 702,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:702:23:constant:0->1",
+"path": "src/semver/version.py",
+"line": 702,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:740:28:constant:\"not expecting type '%s'\"->''",
+"path": "src/semver/version.py",
+"line": 740,
+"col": 28,
+"kind": "constant",
+"original": "\"not expecting type '%s'\"",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:740:28:binop:%->*",
+"path": "src/semver/version.py",
+"line": 740,
+"col": 28,
+"kind": "binop",
+"original": "%",
+"mutated": "*",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:744:16:return:the value->None",
+"path": "src/semver/version.py",
+"line": 744,
+"col": 16,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:755:40:constant:' is not valid SemVer string'->''",
+"path": "src/semver/version.py",
+"line": 755,
+"col": 40,
+"kind": "constant",
+"original": "' is not valid SemVer string'",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:787:16:constant:', '->''",
+"path": "src/semver/version.py",
+"line": 787,
+"col": 16,
+"kind": "constant",
+"original": "', '",
+"mutated": "''",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:840:55:constant:4->5",
+"path": "src/semver/version.py",
+"line": 840,
+"col": 55,
+"kind": "constant",
+"original": "4",
+"mutated": "5",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:840:55:constant:4->3",
+"path": "src/semver/version.py",
+"line": 840,
+"col": 55,
+"kind": "constant",
+"original": "4",
+"mutated": "3",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:840:68:constant:4->5",
+"path": "src/semver/version.py",
+"line": 840,
+"col": 68,
+"kind": "constant",
+"original": "4",
+"mutated": "5",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:840:68:constant:4->3",
+"path": "src/semver/version.py",
+"line": 840,
+"col": 68,
+"kind": "constant",
+"original": "4",
+"mutated": "3",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+},
+{
+"id": "src/semver/version.py:841:12:return:the value->None",
+"path": "src/semver/version.py",
+"line": 841,
+"col": 12,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "329c09bb9118c87b56ff88177037969b4078359ee597dec1ebdbd525406dcba3"
+}
+]
+},
+"python-tabulate": {
+"score": 0.8165,
+"killed": 1451,
+"survived": 326,
+"errored": 3,
+"flaky": 0,
+"seconds": 1124.42,
+"survivors": [
+{
+"id": "tabulate/__init__.py:32:11:constant:'tabulate'->''",
+"path": "tabulate/__init__.py",
+"line": 32,
+"col": 11,
+"kind": "constant",
+"original": "'tabulate'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:32:43:constant:'simple_separated_format'->''",
+"path": "tabulate/__init__.py",
+"line": 32,
+"col": 43,
+"kind": "constant",
+"original": "'simple_separated_format'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:29:22:constant:'unknown'->''",
+"path": "tabulate/__init__.py",
+"line": 29,
+"col": 22,
+"kind": "constant",
+"original": "'unknown'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:32:23:constant:'tabulate_formats'->''",
+"path": "tabulate/__init__.py",
+"line": 32,
+"col": 23,
+"kind": "constant",
+"original": "'tabulate_formats'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:38:22:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 38,
+"col": 22,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:129:21:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 129,
+"col": 21,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:129:9:compare:>=-><=",
+"path": "tabulate/__init__.py",
+"line": 129,
+"col": 9,
+"kind": "compare",
+"original": ">=",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:129:57:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 129,
+"col": 57,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:130:24:constant:2->3",
+"path": "tabulate/__init__.py",
+"line": 130,
+"col": 24,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:130:12:compare:>=->>",
+"path": "tabulate/__init__.py",
+"line": 130,
+"col": 12,
+"kind": "compare",
+"original": ">=",
+"mutated": ">",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:130:60:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 130,
+"col": 60,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:22:constant:'-'->''",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 22,
+"kind": "constant",
+"original": "'-'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:15:constant:':'->''",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 15,
+"kind": "constant",
+"original": "':'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:33:constant:2->3",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 33,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:33:constant:2->1",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 33,
+"kind": "constant",
+"original": "2",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:29:binop:-->+",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 29,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:33:constant:2->0",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 33,
+"kind": "constant",
+"original": "2",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:15:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 15,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:22:binop:*->/",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 22,
+"kind": "binop",
+"original": "*",
+"mutated": "/",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:39:constant:':'->''",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 39,
+"kind": "constant",
+"original": "':'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:15:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 15,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:141:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 141,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:168:15:constant:'='->''",
+"path": "tabulate/__init__.py",
+"line": 168,
+"col": 15,
+"kind": "constant",
+"original": "'='",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:168:15:binop:*->/",
+"path": "tabulate/__init__.py",
+"line": 168,
+"col": 15,
+"kind": "binop",
+"original": "*",
+"mutated": "/",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:168:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 168,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:175:20:binop:*->/",
+"path": "tabulate/__init__.py",
+"line": 175,
+"col": 20,
+"kind": "binop",
+"original": "*",
+"mutated": "/",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:182:8:constant:'left'->''",
+"path": "tabulate/__init__.py",
+"line": 182,
+"col": 8,
+"kind": "constant",
+"original": "'left'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:183:8:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 183,
+"col": 8,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:184:8:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 184,
+"col": 8,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:183:17:constant:'style=\"text-align: right;\"| '->''",
+"path": "tabulate/__init__.py",
+"line": 183,
+"col": 17,
+"kind": "constant",
+"original": "'style=\"text-align: right;\"| '",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:184:18:constant:'style=\"text-align: center;\"| '->''",
+"path": "tabulate/__init__.py",
+"line": 184,
+"col": 18,
+"kind": "constant",
+"original": "'style=\"text-align: center;\"| '",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:198:31:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 198,
+"col": 31,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:198:40:constant:'>.'->''",
+"path": "tabulate/__init__.py",
+"line": 198,
+"col": 40,
+"kind": "constant",
+"original": "'>.'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:211:8:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 211,
+"col": 8,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:212:8:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 212,
+"col": 8,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:211:17:constant:' style=\"text-align: right;\"'->''",
+"path": "tabulate/__init__.py",
+"line": 211,
+"col": 17,
+"kind": "constant",
+"original": "' style=\"text-align: right;\"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:212:18:constant:' style=\"text-align: center;\"'->''",
+"path": "tabulate/__init__.py",
+"line": 212,
+"col": 18,
+"kind": "constant",
+"original": "' style=\"text-align: center;\"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:234:8:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 234,
+"col": 8,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:235:8:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 235,
+"col": 8,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:234:17:constant:'<style=\"text-align: right;\">'->''",
+"path": "tabulate/__init__.py",
+"line": 234,
+"col": 17,
+"kind": "constant",
+"original": "'<style=\"text-align: right;\">'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:235:18:constant:'<style=\"text-align: center;\">'->''",
+"path": "tabulate/__init__.py",
+"line": 235,
+"col": 18,
+"kind": "constant",
+"original": "'<style=\"text-align: center;\">'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:246:17:constant:'left'->''",
+"path": "tabulate/__init__.py",
+"line": 246,
+"col": 17,
+"kind": "constant",
+"original": "'left'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:246:30:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 246,
+"col": 30,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:246:44:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 246,
+"col": 44,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:246:39:constant:'r'->''",
+"path": "tabulate/__init__.py",
+"line": 246,
+"col": 39,
+"kind": "constant",
+"original": "'r'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:246:54:constant:'c'->''",
+"path": "tabulate/__init__.py",
+"line": 246,
+"col": 54,
+"kind": "constant",
+"original": "'c'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:247:52:constant:'l'->''",
+"path": "tabulate/__init__.py",
+"line": 247,
+"col": 52,
+"kind": "constant",
+"original": "'l'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:250:55:constant:'\\\\begin{longtable}{'->''",
+"path": "tabulate/__init__.py",
+"line": 250,
+"col": 55,
+"kind": "constant",
+"original": "'\\\\begin{longtable}{'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:264:34:constant:'right'->''",
+"path": "tabulate/__init__.py",
+"line": 264,
+"col": 34,
+"kind": "constant",
+"original": "'right'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:264:48:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 264,
+"col": 48,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:264:43:constant:'>'->''",
+"path": "tabulate/__init__.py",
+"line": 264,
+"col": 43,
+"kind": "constant",
+"original": "'>'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:264:58:constant:'^'->''",
+"path": "tabulate/__init__.py",
+"line": 264,
+"col": 58,
+"kind": "constant",
+"original": "'^'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:267:54:constant:'d'->''",
+"path": "tabulate/__init__.py",
+"line": 267,
+"col": 54,
+"kind": "constant",
+"original": "'d'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:277:27:constant:','->''",
+"path": "tabulate/__init__.py",
+"line": 277,
+"col": 27,
+"kind": "constant",
+"original": "','",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:306:12:constant:'_asciidoc_row() requires two (colwidths, colaligns) or three (cell_values, colwidths, colaligns) arguments) '->''",
+"path": "tabulate/__init__.py",
+"line": 306,
+"col": 12,
+"kind": "constant",
+"original": "'_asciidoc_row() requires two (colwidths, colaligns) or three (cell_values, colwidths, colaligns) arguments) '",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:321:4:constant:'\\\\'->''",
+"path": "tabulate/__init__.py",
+"line": 321,
+"col": 4,
+"kind": "constant",
+"original": "'\\\\'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:321:10:constant:'\\\\textbackslash{}'->''",
+"path": "tabulate/__init__.py",
+"line": 321,
+"col": 10,
+"kind": "constant",
+"original": "'\\\\textbackslash{}'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:668:4:constant:'latex_longtable'->''",
+"path": "tabulate/__init__.py",
+"line": 668,
+"col": 4,
+"kind": "constant",
+"original": "'latex_longtable'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:678:4:constant:'tsv'->''",
+"path": "tabulate/__init__.py",
+"line": 678,
+"col": 4,
+"kind": "constant",
+"original": "'tsv'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:370:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 370,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:605:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 605,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:625:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 625,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:633:54:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 633,
+"col": 54,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:635:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 635,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:669:63:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 669,
+"col": 63,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:670:29:constant:'\\\\hline\\n\\\\endhead'->''",
+"path": "tabulate/__init__.py",
+"line": 670,
+"col": 29,
+"kind": "constant",
+"original": "'\\\\hline\\n\\\\endhead'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:675:16:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 675,
+"col": 16,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:672:23:constant:'\\\\hline\\n\\\\end{longtable}'->''",
+"path": "tabulate/__init__.py",
+"line": 672,
+"col": 23,
+"kind": "constant",
+"original": "'\\\\hline\\n\\\\end{longtable}'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:675:16:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 675,
+"col": 16,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:683:30:constant:'\\t'->''",
+"path": "tabulate/__init__.py",
+"line": 683,
+"col": 30,
+"kind": "constant",
+"original": "'\\t'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:684:28:constant:'\\t'->''",
+"path": "tabulate/__init__.py",
+"line": 684,
+"col": 28,
+"kind": "constant",
+"original": "'\\t'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:685:16:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 685,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:685:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 685,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:699:41:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 699,
+"col": 41,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:731:4:constant:'pipe'->''",
+"path": "tabulate/__init__.py",
+"line": 731,
+"col": 4,
+"kind": "constant",
+"original": "'pipe'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:733:4:constant:'jira'->''",
+"path": "tabulate/__init__.py",
+"line": 733,
+"col": 4,
+"kind": "constant",
+"original": "'jira'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:739:4:constant:'outline'->''",
+"path": "tabulate/__init__.py",
+"line": 739,
+"col": 4,
+"kind": "constant",
+"original": "'outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:740:4:constant:'simple_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 740,
+"col": 4,
+"kind": "constant",
+"original": "'simple_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:741:4:constant:'rounded_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 741,
+"col": 4,
+"kind": "constant",
+"original": "'rounded_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:742:4:constant:'heavy_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 742,
+"col": 4,
+"kind": "constant",
+"original": "'heavy_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:743:4:constant:'mixed_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 743,
+"col": 4,
+"kind": "constant",
+"original": "'mixed_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:744:4:constant:'double_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 744,
+"col": 4,
+"kind": "constant",
+"original": "'double_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:745:4:constant:'fancy_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 745,
+"col": 4,
+"kind": "constant",
+"original": "'fancy_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:722:14:constant:'simple'->''",
+"path": "tabulate/__init__.py",
+"line": 722,
+"col": 14,
+"kind": "constant",
+"original": "'simple'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:731:12:constant:'pipe'->''",
+"path": "tabulate/__init__.py",
+"line": 731,
+"col": 12,
+"kind": "constant",
+"original": "'pipe'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:733:12:constant:'jira'->''",
+"path": "tabulate/__init__.py",
+"line": 733,
+"col": 12,
+"kind": "constant",
+"original": "'jira'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:740:22:constant:'simple_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 740,
+"col": 22,
+"kind": "constant",
+"original": "'simple_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:739:15:constant:'outline'->''",
+"path": "tabulate/__init__.py",
+"line": 739,
+"col": 15,
+"kind": "constant",
+"original": "'outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:742:21:constant:'heavy_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 742,
+"col": 21,
+"kind": "constant",
+"original": "'heavy_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:741:23:constant:'rounded_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 741,
+"col": 23,
+"kind": "constant",
+"original": "'rounded_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:743:21:constant:'mixed_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 743,
+"col": 21,
+"kind": "constant",
+"original": "'mixed_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:744:22:constant:'double_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 744,
+"col": 22,
+"kind": "constant",
+"original": "'double_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:745:21:constant:'fancy_outline'->''",
+"path": "tabulate/__init__.py",
+"line": 745,
+"col": 21,
+"kind": "constant",
+"original": "'fancy_outline'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:786:15:constant:'\\\\\\\\'->''",
+"path": "tabulate/__init__.py",
+"line": 786,
+"col": 15,
+"kind": "constant",
+"original": "'\\\\\\\\'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:830:16:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 830,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:873:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 873,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:938:62:constant:'__array__'->''",
+"path": "tabulate/__init__.py",
+"line": 938,
+"col": 62,
+"kind": "constant",
+"original": "'__array__'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:938:29:constant:'is_integer'->''",
+"path": "tabulate/__init__.py",
+"line": 938,
+"col": 29,
+"kind": "constant",
+"original": "'is_integer'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:938:13:boolop:or->and",
+"path": "tabulate/__init__.py",
+"line": 938,
+"col": 13,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:957:56:constant:'True'->''",
+"path": "tabulate/__init__.py",
+"line": 957,
+"col": 56,
+"kind": "constant",
+"original": "'True'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:961:32:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 961,
+"col": 32,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:961:47:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 961,
+"col": 47,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:987:25:constant:'isoformat'->''",
+"path": "tabulate/__init__.py",
+"line": 987,
+"col": 25,
+"kind": "constant",
+"original": "'isoformat'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1031:53:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1031,
+"col": 53,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1031:47:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 1031,
+"col": 47,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1032:22:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1032,
+"col": 22,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1032:15:compare:>=->>",
+"path": "tabulate/__init__.py",
+"line": 1032,
+"col": 15,
+"kind": "compare",
+"original": ">=",
+"mutated": ">",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1094:37:constant:'\\\\4'->''",
+"path": "tabulate/__init__.py",
+"line": 1094,
+"col": 37,
+"kind": "constant",
+"original": "'\\\\4'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1108:28:constant:'width'->''",
+"path": "tabulate/__init__.py",
+"line": 1108,
+"col": 28,
+"kind": "constant",
+"original": "'width'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1105:7:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 1105,
+"col": 7,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1116:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1116,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1118:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1118,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1127:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1127,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1120:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1120,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1210:13:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1210,
+"col": 13,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1211:18:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1211,
+"col": 18,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1210:13:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1210,
+"col": 13,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1212:21:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 1212,
+"col": 21,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1213:17:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 1213,
+"col": 17,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1214:24:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 1214,
+"col": 24,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1228:16:constant:'\\n'->''",
+"path": "tabulate/__init__.py",
+"line": 1228,
+"col": 16,
+"kind": "constant",
+"original": "'\\n'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1257:20:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1257,
+"col": 20,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1257:20:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1257,
+"col": 20,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1258:14:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 1258,
+"col": 14,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1262:13:constant:5->4",
+"path": "tabulate/__init__.py",
+"line": 1262,
+"col": 13,
+"kind": "constant",
+"original": "5",
+"mutated": "4",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1270:8:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1270,
+"col": 8,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:39:constant:5->0",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 39,
+"kind": "constant",
+"original": "5",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:39:constant:5->4",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 39,
+"kind": "constant",
+"original": "5",
+"mutated": "4",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:39:constant:5->6",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 39,
+"kind": "constant",
+"original": "5",
+"mutated": "6",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:60:constant:5->4",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 60,
+"kind": "constant",
+"original": "5",
+"mutated": "4",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:60:constant:5->6",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 60,
+"kind": "constant",
+"original": "5",
+"mutated": "6",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1272:60:constant:5->0",
+"path": "tabulate/__init__.py",
+"line": 1272,
+"col": 60,
+"kind": "constant",
+"original": "5",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1276:55:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1276,
+"col": 55,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1302:73:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1302,
+"col": 73,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1346:16:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1346,
+"col": 16,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1349:40:constant:','->''",
+"path": "tabulate/__init__.py",
+"line": 1349,
+"col": 40,
+"kind": "constant",
+"original": "','",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1391:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1391,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1402:33:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 1402,
+"col": 33,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1402:7:boolop:or->and",
+"path": "tabulate/__init__.py",
+"line": 1402,
+"col": 7,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1403:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1403,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1406:12:constant:'index must be as long as the number of data rows: len(index)='->''",
+"path": "tabulate/__init__.py",
+"line": 1406,
+"col": 12,
+"kind": "constant",
+"original": "'index must be as long as the number of data rows: len(index)='",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1407:37:constant:' len(rows)='->''",
+"path": "tabulate/__init__.py",
+"line": 1407,
+"col": 37,
+"kind": "constant",
+"original": "' len(rows)='",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1425:15:constant:False->True",
+"path": "tabulate/__init__.py",
+"line": 1425,
+"col": 15,
+"kind": "constant",
+"original": "False",
+"mutated": "True",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1425:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 1425,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1428:61:constant:'default'->''",
+"path": "tabulate/__init__.py",
+"line": 1428,
+"col": 61,
+"kind": "constant",
+"original": "'default'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1468:8:constant:\"\\n\\nTo build a table python-tabulate requires two-dimensional data like a list of lists or similar.\\nDid you forget a pair of extra [] or ',' in ()?\"->''",
+"path": "tabulate/__init__.py",
+"line": 1468,
+"col": 8,
+"kind": "constant",
+"original": "\"\\n\\nTo build a table python-tabulate requires two-dimensional data like a list of lists or similar.\\nDid you forget a pair of extra [] or ',' in ()?\"",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1473:7:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 1473,
+"col": 7,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1483:35:constant:'index'->''",
+"path": "tabulate/__init__.py",
+"line": 1483,
+"col": 35,
+"kind": "constant",
+"original": "'index'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:29:constant:'default'->''",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 29,
+"kind": "constant",
+"original": "'default'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:50:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 50,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:40:constant:'always'->''",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 40,
+"kind": "constant",
+"original": "'always'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:15:compare:in->not in",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 15,
+"kind": "compare",
+"original": "in",
+"mutated": "not in",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:60:compare:is not->is",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 60,
+"kind": "compare",
+"original": "is not",
+"mutated": "is",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1486:15:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 1486,
+"col": 15,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1488:26:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1488,
+"col": 26,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1488:26:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1488,
+"col": 26,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1490:26:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1490,
+"col": 26,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1490:26:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1490,
+"col": 26,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1496:29:constant:\"tabular data doesn't appear to be a dict or a DataFrame\"->''",
+"path": "tabulate/__init__.py",
+"line": 1496,
+"col": 29,
+"kind": "constant",
+"original": "\"tabular data doesn't appear to be a dict or a DataFrame\"",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1515:28:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1515,
+"col": 28,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1515:28:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1515,
+"col": 28,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1515:16:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 1515,
+"col": 16,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1516:32:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1516,
+"col": 32,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1516:32:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1516,
+"col": 32,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1517:29:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1517,
+"col": 29,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1517:29:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1517,
+"col": 29,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1520:41:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1520,
+"col": 41,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1520:41:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1520,
+"col": 41,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1521:44:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1521,
+"col": 44,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1521:73:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1521,
+"col": 73,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1526:51:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1526,
+"col": 51,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1526:51:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1526,
+"col": 51,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1526:39:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 1526,
+"col": 39,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1543:19:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 1543,
+"col": 19,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1543:31:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1543,
+"col": 31,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1549:33:constant:'headers for a list of dicts is not a dict or a keyword'->''",
+"path": "tabulate/__init__.py",
+"line": 1549,
+"col": 33,
+"kind": "constant",
+"original": "'headers for a list of dicts is not a dict or a keyword'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1562:53:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1562,
+"col": 53,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1562:89:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1562,
+"col": 89,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1564:75:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1564,
+"col": 75,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1572:47:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1572,
+"col": 47,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1572:47:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1572,
+"col": 47,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1572:35:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 1572,
+"col": 35,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1574:51:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1574,
+"col": 51,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1574:51:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1574,
+"col": 51,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1577:45:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1577,
+"col": 45,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1579:29:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1579,
+"col": 29,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1579:29:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1579,
+"col": 29,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1579:45:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1579,
+"col": 45,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1579:45:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1579,
+"col": 45,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1579:22:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 1579,
+"col": 22,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1580:26:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 1580,
+"col": 26,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1580:26:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 1580,
+"col": 26,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1594:30:compare:==->!=",
+"path": "tabulate/__init__.py",
+"line": 1594,
+"col": 30,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1594:57:compare:is not->is",
+"path": "tabulate/__init__.py",
+"line": 1594,
+"col": 57,
+"kind": "compare",
+"original": "is not",
+"mutated": "is",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1594:43:constant:'default'->''",
+"path": "tabulate/__init__.py",
+"line": 1594,
+"col": 43,
+"kind": "constant",
+"original": "'default'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1600:22:constant:'always'->''",
+"path": "tabulate/__init__.py",
+"line": 1600,
+"col": 22,
+"kind": "constant",
+"original": "'always'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1604:34:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 1604,
+"col": 34,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1604:22:constant:'never'->''",
+"path": "tabulate/__init__.py",
+"line": 1604,
+"col": 22,
+"kind": "constant",
+"original": "'never'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1604:9:compare:==->!=",
+"path": "tabulate/__init__.py",
+"line": 1604,
+"col": 9,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1604:9:boolop:or->and",
+"path": "tabulate/__init__.py",
+"line": 1604,
+"col": 9,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1608:18:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1608,
+"col": 18,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1608:18:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1608,
+"col": 18,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1609:31:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1609,
+"col": 31,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1610:26:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1610,
+"col": 26,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1610:38:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1610,
+"col": 38,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1619:14:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1619,
+"col": 14,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1627:19:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 1627,
+"col": 19,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1625:37:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1625,
+"col": 37,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1628:54:constant:True->False",
+"path": "tabulate/__init__.py",
+"line": 1628,
+"col": 54,
+"kind": "constant",
+"original": "True",
+"mutated": "False",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1627:19:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 1627,
+"col": 19,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1654:27:compare:==->!=",
+"path": "tabulate/__init__.py",
+"line": 1654,
+"col": 27,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1654:27:boolop:or->and",
+"path": "tabulate/__init__.py",
+"line": 1654,
+"col": 27,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:1671:39:constant:'ignore'->''",
+"path": "tabulate/__init__.py",
+"line": 1671,
+"col": 39,
+"kind": "constant",
+"original": "'ignore'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2249:41:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2249,
+"col": 41,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2251:23:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 2251,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2251:23:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2251,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2282:10:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2282,
+"col": 10,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2268:37:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2268,
+"col": 37,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2297:31:compare:==->!=",
+"path": "tabulate/__init__.py",
+"line": 2297,
+"col": 31,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2297:19:constant:'center'->''",
+"path": "tabulate/__init__.py",
+"line": 2297,
+"col": 19,
+"kind": "constant",
+"original": "'center'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2315:17:constant:'\\t'->''",
+"path": "tabulate/__init__.py",
+"line": 2315,
+"col": 17,
+"kind": "constant",
+"original": "'\\t'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2327:23:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 2327,
+"col": 23,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2347:11:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 2347,
+"col": 11,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2348:34:binop:-->+",
+"path": "tabulate/__init__.py",
+"line": 2348,
+"col": 34,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2354:32:binop:-->+",
+"path": "tabulate/__init__.py",
+"line": 2354,
+"col": 32,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2353:11:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 2353,
+"col": 11,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2354:31:binop:*->/",
+"path": "tabulate/__init__.py",
+"line": 2354,
+"col": 31,
+"kind": "binop",
+"original": "*",
+"mutated": "/",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2353:11:compare:<->>",
+"path": "tabulate/__init__.py",
+"line": 2353,
+"col": 11,
+"kind": "compare",
+"original": "<",
+"mutated": ">",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2359:11:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 2359,
+"col": 11,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2360:33:binop:-->+",
+"path": "tabulate/__init__.py",
+"line": 2360,
+"col": 33,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2380:60:constant:'\"` or `colalign = (\"'->''",
+"path": "tabulate/__init__.py",
+"line": 2380,
+"col": 60,
+"kind": "constant",
+"original": "'\"` or `colalign = (\"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2379:76:constant:'. Did you mean `colglobalalign = \"'->''",
+"path": "tabulate/__init__.py",
+"line": 2379,
+"col": 76,
+"kind": "constant",
+"original": "'. Did you mean `colglobalalign = \"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2380:90:constant:'\",)`?'->''",
+"path": "tabulate/__init__.py",
+"line": 2380,
+"col": 90,
+"kind": "constant",
+"original": "'\",)`?'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2381:27:constant:2->3",
+"path": "tabulate/__init__.py",
+"line": 2381,
+"col": 27,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2381:27:constant:2->1",
+"path": "tabulate/__init__.py",
+"line": 2381,
+"col": 27,
+"kind": "constant",
+"original": "2",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2381:27:constant:2->0",
+"path": "tabulate/__init__.py",
+"line": 2381,
+"col": 27,
+"kind": "constant",
+"original": "2",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2388:78:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 2388,
+"col": 78,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2388:78:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2388,
+"col": 78,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2421:88:constant:'. Did you mean `headersglobalalign = \"'->''",
+"path": "tabulate/__init__.py",
+"line": 2421,
+"col": 88,
+"kind": "constant",
+"original": "'. Did you mean `headersglobalalign = \"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2423:57:constant:'\",)`?'->''",
+"path": "tabulate/__init__.py",
+"line": 2423,
+"col": 57,
+"kind": "constant",
+"original": "'\",)`?'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2422:72:constant:'\"` or `headersalign = (\"'->''",
+"path": "tabulate/__init__.py",
+"line": 2422,
+"col": 72,
+"kind": "constant",
+"original": "'\"` or `headersalign = (\"'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2424:31:constant:2->3",
+"path": "tabulate/__init__.py",
+"line": 2424,
+"col": 31,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2424:31:constant:2->1",
+"path": "tabulate/__init__.py",
+"line": 2424,
+"col": 31,
+"kind": "constant",
+"original": "2",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2424:31:constant:2->0",
+"path": "tabulate/__init__.py",
+"line": 2424,
+"col": 31,
+"kind": "constant",
+"original": "2",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2430:41:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 2430,
+"col": 41,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2432:30:constant:'global'->''",
+"path": "tabulate/__init__.py",
+"line": 2432,
+"col": 30,
+"kind": "constant",
+"original": "'global'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2499:12:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2499,
+"col": 12,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2504:8:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2504,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2544:4:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2544,
+"col": 4,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2578:4:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2578,
+"col": 4,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2596:4:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2596,
+"col": 4,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2636:35:constant:'linebelowheader'->''",
+"path": "tabulate/__init__.py",
+"line": 2636,
+"col": 35,
+"kind": "constant",
+"original": "'linebelowheader'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2639:40:constant:'linebetweenrows'->''",
+"path": "tabulate/__init__.py",
+"line": 2639,
+"col": 40,
+"kind": "constant",
+"original": "'linebetweenrows'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2711:12:return:the value->None",
+"path": "tabulate/__init__.py",
+"line": 2711,
+"col": 12,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2747:19:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2747,
+"col": 19,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2748:25:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2748,
+"col": 25,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2748:25:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2748,
+"col": 25,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2758:16:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2758,
+"col": 16,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2758:16:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2758,
+"col": 16,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2761:18:compare:<=-><",
+"path": "tabulate/__init__.py",
+"line": 2761,
+"col": 18,
+"kind": "compare",
+"original": "<=",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2769:25:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 2769,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2805:25:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2805,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2805:11:compare:<=-><",
+"path": "tabulate/__init__.py",
+"line": 2805,
+"col": 11,
+"kind": "compare",
+"original": "<=",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2806:31:constant:'invalid width '->''",
+"path": "tabulate/__init__.py",
+"line": 2806,
+"col": 31,
+"kind": "constant",
+"original": "'invalid width '",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2806:59:constant:' (must be > 0)'->''",
+"path": "tabulate/__init__.py",
+"line": 2806,
+"col": 59,
+"kind": "constant",
+"original": "' (must be > 0)'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2808:32:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2808,
+"col": 32,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2808:32:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2808,
+"col": 32,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2808:15:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 2808,
+"col": 15,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2808:15:compare:>-><",
+"path": "tabulate/__init__.py",
+"line": 2808,
+"col": 15,
+"kind": "compare",
+"original": ">",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2812:15:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2812,
+"col": 15,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2812:15:compare:>->>=",
+"path": "tabulate/__init__.py",
+"line": 2812,
+"col": 15,
+"kind": "compare",
+"original": ">",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2812:15:compare:>-><",
+"path": "tabulate/__init__.py",
+"line": 2812,
+"col": 15,
+"kind": "compare",
+"original": ">",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2813:33:constant:'placeholder too large for max width'->''",
+"path": "tabulate/__init__.py",
+"line": 2813,
+"col": 33,
+"kind": "constant",
+"original": "'placeholder too large for max width'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2832:20:binop:-->+",
+"path": "tabulate/__init__.py",
+"line": 2832,
+"col": 20,
+"kind": "binop",
+"original": "-",
+"mutated": "+",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2859:47:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2859,
+"col": 47,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2865:36:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2865,
+"col": 36,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2865:36:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2865,
+"col": 36,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2865:23:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2865,
+"col": 23,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2865:23:compare:<-><=",
+"path": "tabulate/__init__.py",
+"line": 2865,
+"col": 23,
+"kind": "compare",
+"original": "<",
+"mutated": "<=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2865:23:compare:<->>",
+"path": "tabulate/__init__.py",
+"line": 2865,
+"col": 23,
+"kind": "compare",
+"original": "<",
+"mutated": ">",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2869:43:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2869,
+"col": 43,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2869:43:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2869,
+"col": 43,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2869:28:compare:==->!=",
+"path": "tabulate/__init__.py",
+"line": 2869,
+"col": 28,
+"kind": "compare",
+"original": "==",
+"mutated": "!=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2870:39:constant:0->1",
+"path": "tabulate/__init__.py",
+"line": 2870,
+"col": 39,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2870:39:constant:0->-1",
+"path": "tabulate/__init__.py",
+"line": 2870,
+"col": 39,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2868:27:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 2868,
+"col": 27,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2867:24:boolop:or->and",
+"path": "tabulate/__init__.py",
+"line": 2867,
+"col": 24,
+"kind": "boolop",
+"original": "or",
+"mutated": "and",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2872:24:compare:<=-><",
+"path": "tabulate/__init__.py",
+"line": 2872,
+"col": 24,
+"kind": "compare",
+"original": "<=",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2872:24:compare:<=->>=",
+"path": "tabulate/__init__.py",
+"line": 2872,
+"col": 24,
+"kind": "compare",
+"original": "<=",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2866:23:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 2866,
+"col": 23,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:37:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 37,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:37:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 37,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:52:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 52,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:52:compare:<=-><",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 52,
+"kind": "compare",
+"original": "<=",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:52:compare:<=->>=",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 52,
+"kind": "compare",
+"original": "<=",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2879:27:boolop:and->or",
+"path": "tabulate/__init__.py",
+"line": 2879,
+"col": 27,
+"kind": "boolop",
+"original": "and",
+"mutated": "or",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2881:54:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2881,
+"col": 54,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2883:55:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2883,
+"col": 55,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2883:55:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2883,
+"col": 55,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2884:38:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2884,
+"col": 38,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2884:38:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2884,
+"col": 38,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2887:47:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2887,
+"col": 47,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2888:31:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2888,
+"col": 31,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2887:47:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2887,
+"col": 47,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2888:31:compare:<=->>=",
+"path": "tabulate/__init__.py",
+"line": 2888,
+"col": 31,
+"kind": "compare",
+"original": "<=",
+"mutated": ">=",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2888:31:compare:<=-><",
+"path": "tabulate/__init__.py",
+"line": 2888,
+"col": 31,
+"kind": "compare",
+"original": "<=",
+"mutated": "<",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2889:39:constant:1->2",
+"path": "tabulate/__init__.py",
+"line": 2889,
+"col": 39,
+"kind": "constant",
+"original": "1",
+"mutated": "2",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2889:39:constant:1->0",
+"path": "tabulate/__init__.py",
+"line": 2889,
+"col": 39,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2889:44:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2889,
+"col": 44,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2891:50:binop:+->-",
+"path": "tabulate/__init__.py",
+"line": 2891,
+"col": 50,
+"kind": "binop",
+"original": "+",
+"mutated": "-",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/__init__.py:2897:15:constant:'__main__'->''",
+"path": "tabulate/__init__.py",
+"line": 2897,
+"col": 15,
+"kind": "constant",
+"original": "'__main__'",
+"mutated": "''",
+"file_sha256": "cb20fb0964b5e761f8a31103a7f29c7ff23331cae508277afc2a12e8a6e62ece"
+},
+{
+"id": "tabulate/cli.py:21:21:constant:0->1",
+"path": "tabulate/cli.py",
+"line": 21,
+"col": 21,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:21:21:constant:0->-1",
+"path": "tabulate/cli.py",
+"line": 21,
+"col": 21,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:84:16:constant:'read='->''",
+"path": "tabulate/cli.py",
+"line": 84,
+"col": 16,
+"kind": "constant",
+"original": "'read='",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:85:16:constant:'output='->''",
+"path": "tabulate/cli.py",
+"line": 85,
+"col": 16,
+"kind": "constant",
+"original": "'output='",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:111:19:constant:'-H'->''",
+"path": "tabulate/cli.py",
+"line": 111,
+"col": 19,
+"kind": "constant",
+"original": "'-H'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:112:15:compare:in->not in",
+"path": "tabulate/cli.py",
+"line": 112,
+"col": 15,
+"kind": "compare",
+"original": "in",
+"mutated": "not in",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:116:27:constant:'--output'->''",
+"path": "tabulate/cli.py",
+"line": 116,
+"col": 27,
+"kind": "constant",
+"original": "'--output'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:122:21:constant:'-C'->''",
+"path": "tabulate/cli.py",
+"line": 122,
+"col": 21,
+"kind": "constant",
+"original": "'-C'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:122:27:constant:'--colalign'->''",
+"path": "tabulate/cli.py",
+"line": 122,
+"col": 27,
+"kind": "constant",
+"original": "'--colalign'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:124:27:constant:'--read'->''",
+"path": "tabulate/cli.py",
+"line": 124,
+"col": 27,
+"kind": "constant",
+"original": "'--read'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:128:31:constant:' is not a supported output format'->''",
+"path": "tabulate/cli.py",
+"line": 128,
+"col": 31,
+"kind": "constant",
+"original": "' is not a supported output format'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:155:52:constant:2->3",
+"path": "tabulate/cli.py",
+"line": 155,
+"col": 52,
+"kind": "constant",
+"original": "2",
+"mutated": "3",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:155:52:constant:2->1",
+"path": "tabulate/cli.py",
+"line": 155,
+"col": 52,
+"kind": "constant",
+"original": "2",
+"mutated": "1",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:161:28:constant:' is not a supported file format'->''",
+"path": "tabulate/cli.py",
+"line": 161,
+"col": 28,
+"kind": "constant",
+"original": "' is not a supported file format'",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+},
+{
+"id": "tabulate/cli.py:157:24:constant:'cannot parse headers parameter: '->''",
+"path": "tabulate/cli.py",
+"line": 157,
+"col": 24,
+"kind": "constant",
+"original": "'cannot parse headers parameter: '",
+"mutated": "''",
+"file_sha256": "c74df12180132a719aa36572b3a9d37edb52d647cac3701a4ddb8934db019189"
+}
+]
+},
+"inflection": {
+"score": 0.9101,
+"killed": 314,
+"survived": 31,
+"errored": 0,
+"flaky": 0,
+"seconds": 41.31,
+"survivors": [
+{
+"id": "inflection/__init__.py:16:14:constant:'0.5.1'->''",
+"path": "inflection/__init__.py",
+"line": 16,
+"col": 14,
+"kind": "constant",
+"original": "'0.5.1'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:63:23:constant:'\\\\1eries'->''",
+"path": "inflection/__init__.py",
+"line": 63,
+"col": 23,
+"kind": "constant",
+"original": "'\\\\1eries'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:69:29:constant:'\\\\1hesis'->''",
+"path": "inflection/__init__.py",
+"line": 69,
+"col": 29,
+"kind": "constant",
+"original": "'\\\\1hesis'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:70:31:constant:'\\\\1ynopsis'->''",
+"path": "inflection/__init__.py",
+"line": 70,
+"col": 31,
+"kind": "constant",
+"original": "'\\\\1ynopsis'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:71:32:constant:'\\\\1rognosis'->''",
+"path": "inflection/__init__.py",
+"line": 71,
+"col": 32,
+"kind": "constant",
+"original": "'\\\\1rognosis'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:72:34:constant:'\\\\1arenthesis'->''",
+"path": "inflection/__init__.py",
+"line": 72,
+"col": 34,
+"kind": "constant",
+"original": "'\\\\1arenthesis'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:78:19:constant:'\\\\1'->''",
+"path": "inflection/__init__.py",
+"line": 78,
+"col": 19,
+"kind": "constant",
+"original": "'\\\\1'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:105:16:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 105,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:105:16:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 105,
+"col": 16,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:105:37:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 105,
+"col": 37,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:105:37:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 105,
+"col": 37,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:106:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 106,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:110:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 110,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:110:23:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 110,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:114:25:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 114,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:119:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 119,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:119:23:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 119,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:124:23:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 124,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:124:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 124,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:129:23:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 129,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:129:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 129,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:133:23:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 133,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:133:23:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 133,
+"col": 23,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:137:25:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 137,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:137:25:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 137,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:141:25:constant:0->-1",
+"path": "inflection/__init__.py",
+"line": 141,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "-1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:141:25:constant:0->1",
+"path": "inflection/__init__.py",
+"line": 141,
+"col": 25,
+"kind": "constant",
+"original": "0",
+"mutated": "1",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:202:55:constant:1->0",
+"path": "inflection/__init__.py",
+"line": 202,
+"col": 55,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:309:8:return:the value->None",
+"path": "inflection/__init__.py",
+"line": 309,
+"col": 8,
+"kind": "return",
+"original": "the value",
+"mutated": "None",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:377:34:constant:1->0",
+"path": "inflection/__init__.py",
+"line": 377,
+"col": 34,
+"kind": "constant",
+"original": "1",
+"mutated": "0",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+},
+{
+"id": "inflection/__init__.py:418:29:constant:'_'->''",
+"path": "inflection/__init__.py",
+"line": 418,
+"col": 29,
+"kind": "constant",
+"original": "'_'",
+"mutated": "''",
+"file_sha256": "b6b089383f812e6986f917a3c689722c54b8a69f04ded2ac32b627cbcfdaf35e"
+}
+]
+}
+}

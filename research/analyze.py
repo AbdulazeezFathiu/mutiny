@@ -352,16 +352,21 @@ def main(paths, repos):
                            "docs", "paper")
     os.makedirs(out_dir, exist_ok=True)
     mutation = {}
+    light = os.path.join(paths.get("runs", ""), "survivors.json")
+    light = json.load(open(light)) if os.path.exists(light) else {}
     for name in repos:
         f = os.path.join(paths["findings"], f"{name}.json")
-        if os.path.exists(f):
-            d = json.load(open(f))
+        d = json.load(open(f)) if os.path.exists(f) else light.get(name)
+        if d:
             mutation[name] = {k: d[k] for k in ("killed", "survived", "errored", "flaky",
                                                 "score", "seconds")}
     dropped = {}
     eps = load(paths["results"], dropped) if os.path.isdir(paths["results"]) else []
     summary = summarise(eps)
     md = tables(summary, mutation, repos)
+    per = Counter((e["condition"], e["seed"]) for e in eps)
+    md += ("\nEpisodes per condition and seed: " + ", ".join(
+        f"{c} seed {sd}: {n}" for (c, sd), n in sorted(per.items())) + ".\n")
     md += (f"\nEpisodes analysed: {len(eps)}. Dropped: "
            f"{dropped.get('infra_failures_dropped', 0)} where the model never "
            f"answered (re-run by the harness), "

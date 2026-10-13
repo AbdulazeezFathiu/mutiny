@@ -1,0 +1,46 @@
+{
+ "seed": 2026,
+ "n": 8,
+ "sample": {
+  "python-slugify": [
+   "slugify/special.py:13:11:boolop:and->or",
+   "slugify/_legacy.py:93:15:compare:<-><=",
+   "slugify/slugify.py:110:33:binop:-->+",
+   "slugify/__main__.py:26:29:constant:'Output string length, 0 for no limit'->''",
+   "slugify/_legacy.py:159:7:compare:>->>=",
+   "slugify/_legacy.py:64:59:constant:'anyascii'->''",
+   "slugify/slugify.py:117:11:compare:>->>=",
+   "slugify/_legacy.py:116:22:constant:True->False"
+  ],
+  "python-semver": [
+   "src/semver/version.py:841:12:return:the value->None",
+   "src/semver/_deprecated.py:66:12:boolop:or->and",
+   "src/semver/__main__.py:21:7:compare:==->!=",
+   "src/semver/version.py:740:28:binop:%->*",
+   "src/semver/version.py:190:27:constant:0->-1",
+   "src/semver/version.py:744:16:return:the value->None",
+   "src/semver/version.py:181:31:constant:' is not a valid '->''",
+   "src/semver/cli.py:174:8:return:the value->None"
+  ],
+  "python-tabulate": [
+   "tabulate/__init__.py:2711:12:return:the value->None",
+   "tabulate/__init__.py:2327:23:boolop:and->or",
+   "tabulate/__init__.py:1526:39:compare:>->>=",
+   "tabulate/__init__.py:2891:50:binop:+->-",
+   "tabulate/__init__.py:1627:19:constant:0->-1",
+   "tabulate/__init__.py:1118:8:return:the value->None",
+   "tabulate/__init__.py:1654:27:boolop:or->and",
+   "tabulate/__init__.py:1031:47:compare:<-><="
+  ],
+  "inflection": [
+   "inflection/__init__.py:309:8:return:the value->None",
+   "inflection/__init__.py:106:23:constant:0->1",
+   "inflection/__init__.py:141:25:constant:0->1",
+   "inflection/__init__.py:377:34:constant:1->0",
+   "inflection/__init__.py:119:23:constant:0->-1",
+   "inflection/__init__.py:133:23:constant:0->-1",
+   "inflection/__init__.py:110:23:constant:0->-1",
+   "inflection/__init__.py:63:23:constant:'\\\\1eries'->''"
+  ]
+ }
+}
