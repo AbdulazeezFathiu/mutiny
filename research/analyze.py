@@ -256,8 +256,8 @@ def figures(summary, out_dir):
     fig, ax = plt.subplots(figsize=(7, 3.4))
     width = 0.38
     for i, (metric, label, colour) in enumerate([
-            ("first_try", "first draft only", "#9aa5b1"),
-            ("repaired", "with execution feedback (3 drafts)", "#3d5a80")]):
+            ("first_try", "first draft only", "#eb6834"),
+            ("repaired", "with execution feedback (3 drafts)", "#2a78d6")]):
         xs, ys, lo, hi = [], [], [], []
         for j, r in enumerate(repos):
             s = summary.get(("full", r))
@@ -268,7 +268,8 @@ def figures(summary, out_dir):
             ys.append(p)
             lo.append(p - a)
             hi.append(b - p)
-        ax.bar(xs, ys, width, yerr=[lo, hi], capsize=3, label=label, color=colour)
+        ax.bar(xs, ys, width, yerr=[lo, hi], capsize=3, label=label, color=colour,
+               edgecolor="white", linewidth=2, error_kw={"elinewidth": 1, "ecolor": "#444"})
     ax.set_xticks(range(len(repos)))
     ax.set_xticklabels(repos, fontsize=8)
     ax.set_ylabel("survivors killed by a proven test")
@@ -285,9 +286,11 @@ def figures(summary, out_dir):
     s = summary.get(("full", "all"))
     if s:
         fig, ax = plt.subplots(figsize=(7, 3.0))
-        colours = {"truncated": "#aab1bd", "rejected": "#6f7682", "errored_on_original": "#e0b26b",
-                   "failed_on_original": "#d1745f", "survived_mutant": "#8e6bbf",
-                   "proven": "#3d5a80"}
+        # Validated categorical palette (dataviz skill reference instance),
+        # fixed slot order: proven first.
+        colours = {"proven": "#2a78d6", "survived_mutant": "#eb6834",
+                   "failed_on_original": "#1baf7a", "errored_on_original": "#eda100",
+                   "rejected": "#e87ba4", "truncated": "#008300"}
         atts = sorted(s["by_attempt"])
         left = [0] * len(atts)
         for o in OUTCOMES:
@@ -296,7 +299,7 @@ def figures(summary, out_dir):
                 c = s["by_attempt"][a]
                 vals.append(c.get(o, 0) / max(1, sum(c.values())))
             ax.barh([f"draft {a}" for a in atts], vals, left=left, color=colours[o],
-                    label=LABELS[o])
+                    label=LABELS[o], edgecolor="white", linewidth=2)
             left = [l + v for l, v in zip(left, vals)]
         ax.invert_yaxis()
         ax.set_xlim(0, 1)
@@ -306,6 +309,19 @@ def figures(summary, out_dir):
         ax.spines[["top", "right"]].set_visible(False)
         fig.tight_layout()
         p = os.path.join(out_dir, "fig2_draft_outcomes.png")
+        fig.savefig(p, dpi=160)
+        made.append(p)
+        plt.close(fig)
+    if s and s.get("theatre_kinds"):
+        tk = sorted(s["theatre_kinds"].items(), key=lambda kv: kv[1])
+        fig, ax = plt.subplots(figsize=(6, 1.2 + 0.4 * len(tk)))
+        ax.barh([k for k, _ in tk], [v for _, v in tk], color="#2a78d6", height=0.5)
+        for y, (_, v) in enumerate(tk):
+            ax.text(v, y, f" {v}", va="center", fontsize=8, color="#333")
+        ax.set_xlabel("drafts that passed on the original and caught nothing")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+        p = os.path.join(out_dir, "fig4_theatre_kinds.png")
         fig.savefig(p, dpi=160)
         made.append(p)
         plt.close(fig)
