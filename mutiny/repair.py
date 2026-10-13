@@ -56,6 +56,9 @@ You are a careful Python test engineer. You write one small, exact unit test \
 that catches a specific bug. You call the code and check what it returns. \
 You never read source files and never inspect code."""
 
+# About 6,000 tokens: what fits a small model's 8K context with room to answer.
+PROMPT_CHARS = 20000
+
 FORBIDDEN_CALLS = {"open", "exec", "eval", "compile", "__import__"}
 FORBIDDEN_ATTRS = {"getsource", "getsourcelines", "getfile", "read_text",
                    "read_bytes", "spec_from_file_location", "co_code"}
@@ -481,7 +484,20 @@ def build_prompt(root: str, mutant: Mutant, original: str, *,
         f"```python\n{skeleton(mod, name, method)}```\n"
         "Reply with one ```python block containing the whole test file, and "
         "nothing else.")
-    return "\n\n".join(parts)
+    prompt = "\n\n".join(parts)
+    if len(prompt) > PROMPT_CHARS and fn_src:
+        # A function hundreds of lines long (tabulate's `tabulate` is one)
+        # overflows a small model's context and the request is refused. Show
+        # its signature and a window around the mutated line instead; prompts
+        # that fit are left exactly as they are.
+        lines = fn_src.splitlines()
+        rel = mutant.line - fn.lineno
+        lo, hi = max(1, rel - 40), min(len(lines), rel + 40)
+        window = "\n".join(lines[:1] + ["    ..."] + lines[lo:hi] + ["    ..."])
+        prompt = prompt.replace(fn_src, window, 1)
+        if len(prompt) > PROMPT_CHARS and excerpt:
+            prompt = prompt.replace(excerpt, excerpt[:1200], 1)
+    return prompt
 
 
 # ------------------------------------------------------------- verification
