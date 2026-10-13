@@ -109,11 +109,15 @@ def cmd_sample(a):
 
 def episodes(a):
     sample = json.load(open(os.path.join(paths(a)["runs"], "sample.json")))["sample"]
-    out = []
+    per_repo = []
     for name in a.repos or REPOS:
-        for mid in sample.get(name, []):
-            for seed in a.seeds:
-                out.append((name, mid, seed))
+        per_repo.append([(name, mid, seed) for mid in sample.get(name, [])
+                         for seed in a.seeds])
+    # Interleaved across libraries, so a run stopped early still covers all.
+    out = [e for group in zip(*per_repo) for e in group]
+    longest = max((len(g) for g in per_repo), default=0)
+    out += [g[k] for g in per_repo for k in range(min(len(x) for x in per_repo), longest)
+            if k < len(g)]
     i, n = (int(x) for x in a.shard.split("/"))
     return [e for k, e in enumerate(out) if k % n == i]
 
