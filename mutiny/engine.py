@@ -106,7 +106,7 @@ class Report:
 def run(target: Target, *, limit_per_file: int | None = None,
         max_mutants: int | None = None, workers: int = 4,
         executor_factory=None, progress=None, confirm: int = 1,
-        semantic=None) -> Report:
+        semantic=None, keep=None) -> Report:
     """`confirm` re-runs each apparent survivor that many extra times.
 
     Survivors are the findings, and there are far fewer of them than kills, so
@@ -118,6 +118,11 @@ def run(target: Target, *, limit_per_file: int | None = None,
     A mutant that survives once and is killed on a re-run is not a finding. It
     is evidence that the suite is not deterministic, which is reported
     separately and more loudly, because it is the bigger problem.
+
+    `keep(mutant, source)` narrows the run, and is how a merge request is
+    tested on what it changed rather than on the whole repository (see
+    `scope.py`). It is asked before a mutant costs anything, including before
+    a model is asked to write one.
     """
     t0 = time.perf_counter()
     make = executor_factory or (lambda: LocalExecutor(target))
@@ -146,11 +151,15 @@ def run(target: Target, *, limit_per_file: int | None = None,
             report.skipped.append(
                 (rel, "defines no function or class, so it is data not code"))
             continue
+        if keep is not None and not keep(None, rel):
+            continue
         try:
             found = generate(src, rel, limit=limit_per_file)
         except SyntaxError as e:
             report.skipped.append((rel, f"could not parse: {e}"))
             continue
+        if keep is not None:
+            found = [m for m in found if keep(m, src)]
         mutants.extend(found)
         if semantic is not None:
             # A model proposes, this pipeline disposes. Semantic mutants arrive
@@ -158,7 +167,10 @@ def run(target: Target, *, limit_per_file: int | None = None,
             # confirmed and reported by the same code, which is the only reason
             # a model is allowed anywhere near a verdict.
             try:
-                mutants.extend(semantic(src, rel, _note(report, rel)))
+                proposed = semantic(src, rel, _note(report, rel))
+                if keep is not None:
+                    proposed = [m for m in proposed if keep(m, src)]
+                mutants.extend(proposed)
             except Exception as e:
                 # A proposer that throws must not take the run with it. The AST
                 # mutants are the floor and they are still worth reporting, but

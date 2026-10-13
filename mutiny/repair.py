@@ -1,0 +1,685 @@
+"""The repair agent: for every confirmed survivor, the test that catches it.
+
+A surviving mutant is a specific wrong version of the code that the suite
+passes. The finding is only half useful until somebody writes the test that
+fails on it, and that is the half people skip. So this module writes it.
+
+A model drafts the test. The model is not trusted with anything else. A draft
+is accepted only when it has been run and shown to do the one thing a test is
+for, which is to tell the code as written apart from the code as broken:
+
+  1. it passes against the original source, twice, in a fresh copy each time,
+  2. it fails against the mutant, twice, by a test asserting something rather
+     than by an import error or a hang,
+  3. and the whole suite, with every accepted test added, is still green.
+
+A draft that fails any of these is sent back with the output that proves why,
+and after a few attempts the survivor is reported as not repaired. That is a
+result, not a failure to hide: a mutant nobody can write a killing test for is
+very often an equivalent one, and saying so is more useful than a test that
+pretends.
+
+One more thing is checked before anything runs. A test can trivially tell two
+versions of a file apart by reading the file, and a test that does that is
+theatre of exactly the kind this tool exists to expose. Drafts that open files,
+inspect source or reach for `__file__` are rejected unread.
+
+ACH (Meta, 2025) generates mutants and tests with a model too. The difference
+here is where the trust sits: every test this produces carries its own
+evidence, the two runs above, and the evidence is what is published, so a
+reviewer reads a proof instead of a claim.
+"""
+import ast
+import difflib
+import hashlib
+import json
+import os
+import re
+import shlex
+import time
+from dataclasses import asdict, dataclass, field
+
+from .execute import LocalExecutor, Run, Target, judge
+from .mutate import Mutant
+from .semantic import ChatEndpoint, ModelUnavailable, endpoint_settings, functions
+
+# Which survivors to spend the model on first. A semantic mutant is a whole
+# plausible wrong implementation, a dropped return value or a flipped boolean is
+# a missing behaviour; a constant nudged by one is the most likely to be
+# equivalent and the least likely to matter.
+PRIORITY = {"semantic": 0, "return": 1, "boolop": 2, "compare": 3,
+            "binop": 4, "call": 5, "constant": 6}
+
+SYSTEM = """\
+You are a careful Python test engineer. You write one small, exact unit test \
+that catches a specific bug. You call the code and check what it returns. \
+You never read source files and never inspect code."""
+
+FORBIDDEN_CALLS = {"open", "exec", "eval", "compile", "__import__"}
+FORBIDDEN_ATTRS = {"getsource", "getsourcelines", "getfile", "read_text",
+                   "read_bytes", "spec_from_file_location", "co_code"}
+FORBIDDEN_MODULES = {"inspect", "subprocess", "socket", "urllib", "requests",
+                     "http", "dis", "ast", "linecache", "tokenize"}
+
+
+# ---------------------------------------------------------------- findings io
+
+def dump_findings(report, target: Target, path: str) -> dict:
+    """Write the confirmed survivors, with the mutant source, to JSON.
+
+    The mutate job and the repair job are often different processes, different
+    CI jobs or different machines, and a Duo agent reads findings rather than
+    reruns them. Everything needed to reproduce a survivor travels with it,
+    including a hash of the file it was cut from, so a finding against code
+    that has since changed is refused rather than repaired.
+    """
+    out = {
+        "target": target.root,
+        "test_command": target.test_command,
+        "score": round(report.score, 4),
+        "killed": len(report.killed),
+        "survived": len(report.survived),
+        "errored": len(report.errored),
+        "flaky": len(report.flaky),
+        "seconds": round(report.seconds, 2),
+        "survivors": [],
+    }
+    for v in report.survived:
+        m = v.mutant
+        try:
+            with open(os.path.join(target.root, m.path), encoding="utf-8") as f:
+                sha = _sha(f.read())
+        except OSError:
+            sha = None
+        out["survivors"].append({
+            "id": m.id, "path": m.path, "line": m.line, "col": m.col,
+            "kind": m.kind, "original": m.original, "mutated": m.mutated,
+            "source": m.source, "file_sha256": sha})
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=1)
+    return out
+
+
+def load_findings(path: str, root: str | None = None) -> list:
+    """Survivors from `dump_findings`, as mutants, minus any that are stale."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    root = root or data.get("target")
+    out = []
+    for s in data.get("survivors", []):
+        m = Mutant(path=s["path"], line=s["line"], col=s.get("col", 0),
+                   kind=s["kind"], original=s["original"],
+                   mutated=s["mutated"], source=s["source"])
+        if root and s.get("file_sha256"):
+            try:
+                with open(os.path.join(root, m.path), encoding="utf-8") as f:
+                    if _sha(f.read()) != s["file_sha256"]:
+                        continue
+            except OSError:
+                continue
+        out.append(m)
+    return out
+
+
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+# ------------------------------------------------------------- the test file
+
+def import_name(rel: str) -> str:
+    """`pkg/mod.py` -> `pkg.mod`, `src/pkg/__init__.py` -> `pkg`."""
+    parts = rel[:-3].split("/") if rel.endswith(".py") else rel.split("/")
+    if parts and parts[0] == "src" and len(parts) > 1:
+        parts = parts[1:]
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def test_dir(root: str) -> str:
+    for d in ("tests", "test", "testing"):
+        if os.path.isdir(os.path.join(root, d)):
+            return d
+    return "tests"
+
+
+def test_path_for(mutant: Mutant, root: str) -> str:
+    stem = os.path.splitext(os.path.basename(mutant.path))[0]
+    if stem == "__init__":
+        stem = os.path.basename(os.path.dirname(mutant.path)) or "pkg"
+    tag = hashlib.sha1(mutant.id.encode()).hexdigest()[:6]
+    return f"{test_dir(root)}/test_mutiny_{stem}_l{mutant.line}_{tag}.py"
+
+
+def wrap(body: str, test_rel: str, mutant: Mutant) -> str:
+    """The model's tests, between a header and a runner this module owns.
+
+    The header makes the file importable however the suite is launched, from
+    the repo root or from its own directory, and the runner makes it a script
+    as well as a pytest module, so it can be verified without assuming pytest
+    is installed.
+    """
+    depth = len(test_rel.split("/")) - 1
+    up = ", ".join(['".."'] * depth) if depth else ""
+    root_expr = (f"os.path.join(os.path.dirname(os.path.abspath(__file__)), {up})"
+                 if depth else "os.path.dirname(os.path.abspath(__file__))")
+    header = (
+        f'"""Written by mutiny\'s repair agent, and verified before it was kept.\n\n'
+        f"Your suite passed with this change applied to {mutant.path}:{mutant.line}:\n"
+        f"    {mutant.original} -> {mutant.mutated}\n"
+        f'This file fails on that change and passes on the code as written.\n"""\n'
+        f"import os as _os, sys as _sys\n"
+        f"_ROOT = {root_expr.replace('os.path', '_os.path')}\n"
+        f"for _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n"
+        f"    if _p not in _sys.path:\n"
+        f"        _sys.path.insert(0, _p)\n\n")
+    footer = (
+        "\n\nif __name__ == \"__main__\":\n"
+        "    for _name, _fn in sorted(dict(globals()).items()):\n"
+        "        if _name.startswith(\"test_\") and callable(_fn):\n"
+        "            _fn()\n"
+        "    print(\"ok\")\n")
+    return header + body.strip("\n") + footer
+
+
+def extract_code(answer: str) -> str:
+    """The python block in an answer, or the answer if it is already code."""
+    blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", answer, re.S)
+    if blocks:
+        return max(blocks, key=len)
+    if "```" in answer:
+        # An opened fence the model never closed, usually a reply cut off at
+        # the token limit. Take what is after it and let the parser decide.
+        return answer.split("```", 1)[1].split("\n", 1)[-1]
+    return answer
+
+
+def strip_path_setup(body: str) -> str:
+    """Remove the model's own `sys.path` set-up; the header already does it.
+
+    Small models copy the existing suite's `sys.path.insert(0, ...__file__...)`
+    line faithfully, and `vet` would then reject the whole draft for touching
+    `__file__`. The line does nothing the header does not, so it is removed
+    rather than argued about.
+    """
+    out = []
+    for line in body.splitlines():
+        s = line.strip()
+        if s.startswith(("sys.path.insert", "sys.path.append", "_sys.path")) \
+                and "__file__" in s:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+def vet(body: str) -> str | None:
+    """Why this draft must not be run, or None when it may be.
+
+    A test that reads the module's file can tell an original from a mutant
+    without ever calling the code, and would pass every check below. Rejected
+    unread, because the verification cannot tell that test from a real one.
+    """
+    try:
+        tree = ast.parse(body)
+    except SyntaxError as e:
+        return f"it is not valid Python: {e.msg} (line {e.lineno})"
+    tests = [n for n in tree.body
+             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+             and n.name.startswith("test_")]
+    if not tests:
+        return "it defines no top-level function named test_..."
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in FORBIDDEN_CALLS:
+            return f"it calls {node.func.id}(), and a test must call the code, not read it"
+        if isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_ATTRS:
+            return f"it uses .{node.attr}, which reads source instead of running it"
+        if isinstance(node, ast.Name) and node.id == "__file__":
+            return "it uses __file__, and a test must not locate the code on disk"
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                     else [node.module or ""])
+            for n in names:
+                if n.split(".")[0] in FORBIDDEN_MODULES:
+                    return f"it imports {n}, which a unit test for this has no use for"
+    return None
+
+
+# ----------------------------------------------------------------- context
+
+def enclosing_function(source: str, line: int):
+    best = None
+    try:
+        nodes = functions(source)
+    except SyntaxError:
+        return None
+    for n in nodes:
+        if n.lineno <= line <= (n.end_lineno or n.lineno):
+            best = n                  # sorted by position, so innermost wins
+    return best
+
+
+def mutant_diff(original: str, mutant: Mutant, context: int = 2) -> str:
+    """The change, as small as it really is.
+
+    Operator mutants are written back through `ast.unparse`, which reformats
+    the whole file: quotes change, comments and docstrings move. A text diff
+    against the original shows all of that as changed, and a small model
+    reads every line of it as part of the bug ("the error message changed").
+    So an operator mutant is diffed against the original *also* unparsed,
+    which leaves exactly the mutation. A semantic mutant is spliced into the
+    original text and is diffed against it directly.
+    """
+    def diff(a, b):
+        return "".join(difflib.unified_diff(
+            a.splitlines(keepends=True), b.splitlines(keepends=True),
+            "original", "mutant", n=context))
+    if mutant.kind != "semantic":
+        try:
+            return diff(ast.unparse(ast.parse(original)), mutant.source)
+        except SyntaxError:
+            pass
+    return diff(original, mutant.source)
+
+
+def existing_tests(root: str, rel: str, fn_name: str | None, limit: int = 2400) -> str:
+    """An excerpt of the suite that already covers this module.
+
+    Shown to the model for one reason: how the code is called. Small models
+    guess an import path or a signature wrong far more often than they get the
+    logic wrong, and the existing tests answer both questions.
+    """
+    mod = import_name(rel)
+    stem = mod.split(".")[-1] if mod else ""
+    best, best_hits = None, 0
+    for base, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in (".git", ".venv", "venv",
+                                                "node_modules", "__pycache__")]
+        for f in files:
+            if not f.endswith(".py") or not (f.startswith("test") or
+                                             "tests" in base.split(os.sep)):
+                continue
+            if f.startswith("test_mutiny_"):
+                continue
+            p = os.path.join(base, f)
+            try:
+                text = open(p, encoding="utf-8").read()
+            except (OSError, UnicodeDecodeError):
+                continue
+            hits = text.count(stem) + 3 * (text.count(fn_name) if fn_name else 0)
+            if hits > best_hits:
+                best, best_hits = text, hits
+    if not best:
+        return ""
+    lines = [l for l in best.splitlines()
+             if not (l.strip().startswith("sys.path") and "__file__" in l)]
+    keep = set(range(min(40, len(lines))))
+    if fn_name:
+        for i, l in enumerate(lines):
+            if fn_name in l:
+                keep.update(range(max(0, i - 3), min(len(lines), i + 6)))
+    out, last = [], -2
+    for i in sorted(keep):
+        if i != last + 1:
+            out.append("# ...")
+        out.append(lines[i])
+        last = i
+    text = "\n".join(out)
+    return text[:limit]
+
+
+def build_prompt(root: str, mutant: Mutant, original: str) -> str:
+    fn = enclosing_function(original, mutant.line)
+    fn_src = ast.get_source_segment(original, fn) if fn else None
+    mod = import_name(mutant.path)
+    excerpt = existing_tests(root, mutant.path, fn.name if fn else None)
+    parts = [f"Module: `{mod}` (file {mutant.path})."]
+    if fn_src:
+        parts.append(f"The function as written:\n```python\n{fn_src}\n```")
+    parts.append("Your test suite still passes after this change, so nothing "
+                 f"tests it:\n```diff\n{mutant_diff(original, mutant)}```")
+    if mutant.kind == "semantic":
+        parts.append(f"What the change does: {mutant.mutated}.")
+    if excerpt:
+        parts.append("How the existing tests call this module:\n"
+                     f"```python\n{excerpt}\n```")
+    parts.append(
+        "Write a new test that PASSES on the function as written and FAILS on "
+        "the changed version.\n"
+        "Rules:\n"
+        f"- Import what you need from `{mod}`, the way the existing tests do.\n"
+        "- The import path is already set up: do not touch sys.path.\n"
+        "- Top-level functions named test_..., plain `assert`, no classes, no "
+        "fixtures, no pytest. To check that something raises, use try/except "
+        "and assert inside it.\n"
+        "- Call the code and check the value it returns. Never read files, "
+        "never inspect source.\n"
+        "- Pick an input that reaches the changed line and makes the two "
+        "versions return different results. Assert the exact result the "
+        "function as written returns.\n"
+        "Reply with one ```python block and nothing else.")
+    return "\n\n".join(parts)
+
+
+# ------------------------------------------------------------- verification
+
+class Checker:
+    """Runs one test file against the original or a mutant, in a fresh copy.
+
+    A fresh working copy per check, not a reused one: this project's own
+    history is two kinds of wrong verdict from reused directories, and a
+    repair that is accepted on a stale `.pyc` is a fabricated proof.
+    """
+
+    def __init__(self, target: Target, command: str = "python3 {file}",
+                 timeout: float | None = None):
+        self.target = target
+        self.command = command
+        self.timeout = timeout or min(target.timeout, 120.0)
+
+    def run(self, test_rel: str, test_src: str, mutant: Mutant | None = None,
+            command: str | None = None) -> Run:
+        t = Target(root=self.target.root,
+                   test_command=shlex.split((command or self.command)
+                                            .format(file=test_rel)),
+                   source_globs=self.target.source_globs,
+                   exclude=self.target.exclude, timeout=self.timeout)
+        ex = LocalExecutor(t)
+        try:
+            ex.prepare()
+            full = os.path.join(ex.copy, test_rel)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(test_src)
+            if mutant is None:
+                return ex.run_tests()
+            return ex.with_mutant(mutant.path, mutant.source)
+        finally:
+            ex.cleanup()
+
+    def suite(self, tests: dict) -> Run:
+        """The project's own suite, with every accepted test added."""
+        ex = LocalExecutor(self.target)
+        try:
+            ex.prepare()
+            for rel, src in tests.items():
+                full = os.path.join(ex.copy, rel)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, "w", encoding="utf-8") as f:
+                    f.write(src)
+            return ex.run_tests()
+        finally:
+            ex.cleanup()
+
+
+def _tail(run: Run, n: int = 1500) -> str:
+    blob = (run.stdout or "") + ("\n" if run.stdout and run.stderr else "") + (run.stderr or "")
+    return blob.strip()[-n:]
+
+
+def kills(run: Run) -> tuple:
+    """Whether a run against the mutant is a kill a reviewer should accept."""
+    if run.timed_out:
+        return False, "it hung on the mutant, and a test that hangs is not one to merge"
+    outcome, detail = judge(run)
+    if outcome == "killed":
+        return True, detail
+    if outcome == "errored":
+        return False, f"it could not run against the mutant ({detail})"
+    return False, "it passed on the changed code too, so it cannot tell them apart"
+
+
+@dataclass
+class Repair:
+    mutant_id: str
+    path: str
+    line: int
+    kind: str
+    original: str
+    mutated: str
+    status: str                        # killed | not_repaired | swept
+    test_path: str | None = None
+    test_source: str | None = None
+    attempts: int = 0
+    log: list = field(default_factory=list)
+    evidence: dict = field(default_factory=dict)
+    killed_by: str | None = None       # for swept: the test that already does it
+    also_kills: list = field(default_factory=list)
+    seconds: float = 0.0
+    diff: str = ""
+    drafts: list = field(default_factory=list)   # every draft, and what it did
+
+
+@dataclass
+class RepairRun:
+    model: str
+    repairs: list = field(default_factory=list)
+    suite_green: bool | None = None
+    suite_tail: str = ""
+    seconds: float = 0.0
+    model_calls: int = 0
+
+    @property
+    def accepted(self):
+        return [r for r in self.repairs if r.status == "killed"]
+
+    @property
+    def killed_total(self):
+        return [r for r in self.repairs if r.status in ("killed", "swept")]
+
+    def tests(self) -> dict:
+        return {r.test_path: r.test_source for r in self.accepted}
+
+    def summary(self) -> str:
+        n = len(self.repairs)
+        acc, swept = len(self.accepted), n - len(self.accepted) - len(
+            [r for r in self.repairs if r.status == "not_repaired"])
+        lines = [f"repair: {acc} new test(s) written and proven, killing "
+                 f"{len(self.killed_total)} of {n} survivor(s)"
+                 + (f" ({swept} by a test written for another)" if swept else "")]
+        for r in self.repairs:
+            if r.status == "killed":
+                lines.append(f"  + {r.path}:{r.line} {r.original} -> {r.mutated}"
+                             f"  =>  {r.test_path} ({r.attempts} attempt(s))")
+            elif r.status == "swept":
+                lines.append(f"  + {r.path}:{r.line} {r.original} -> {r.mutated}"
+                             f"  =>  also caught by {r.killed_by}")
+            else:
+                last = r.log[-1] if r.log else "no attempt"
+                lines.append(f"  - {r.path}:{r.line} {r.original} -> {r.mutated}"
+                             f"  not repaired after {r.attempts}: {last}")
+        if self.suite_green is True:
+            lines.append("  the full suite is green with every new test added")
+        elif self.suite_green is False:
+            lines.append("  the full suite FAILED with the new tests added; "
+                         "nothing should be published")
+        return "\n".join(lines)
+
+    def to_dict(self) -> dict:
+        return {"model": self.model, "suite_green": self.suite_green,
+                "seconds": round(self.seconds, 2),
+                "model_calls": self.model_calls,
+                "repairs": [asdict(r) for r in self.repairs]}
+
+
+class TestWriter:
+    """Drafts tests through any OpenAI-compatible endpoint."""
+
+    def __init__(self, endpoint: ChatEndpoint, max_tokens: int = 1200,
+                 temperature: float = 0.2):
+        self.endpoint = endpoint
+        self.max_tokens = max_tokens
+        self.temperature = temperature
+        self.calls = 0
+
+    @property
+    def model(self) -> str:
+        return self.endpoint.model
+
+    def draft(self, messages: list) -> str:
+        self.calls += 1
+        return self.endpoint.chat(messages, temperature=self.temperature,
+                                  max_tokens=self.max_tokens)
+
+
+def writer_from_env(timeout: float = 300.0) -> TestWriter | None:
+    cfg = endpoint_settings()
+    if not cfg:
+        return None
+    return TestWriter(ChatEndpoint(timeout=timeout, **cfg))
+
+
+def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
+               attempts: int = 3, confirm: int = 1) -> Repair:
+    t0 = time.perf_counter()
+    original = open(os.path.join(target.root, mutant.path), encoding="utf-8").read()
+    test_rel = test_path_for(mutant, target.root)
+    r = Repair(mutant_id=mutant.id, path=mutant.path, line=mutant.line,
+               kind=mutant.kind, original=mutant.original,
+               mutated=mutant.mutated, status="not_repaired",
+               test_path=test_rel, diff=mutant_diff(original, mutant))
+    messages = [{"role": "system", "content": SYSTEM},
+                {"role": "user", "content": build_prompt(target.root, mutant, original)}]
+
+    for attempt in range(1, attempts + 1):
+        r.attempts = attempt
+        try:
+            answer = writer.draft(messages)
+        except ModelUnavailable as e:
+            r.log.append(f"the model did not answer: {e}")
+            break
+        body = strip_path_setup(extract_code(answer))
+        draft = {"attempt": attempt, "body": body, "result": None, "output": ""}
+        r.drafts.append(draft)
+        messages.append({"role": "assistant", "content": f"```python\n{body.strip()}\n```"})
+
+        why = vet(body)
+        if why:
+            draft["result"] = "rejected"
+            draft["output"] = why
+            r.log.append(f"attempt {attempt}: rejected before running, {why}")
+            messages.append({"role": "user", "content":
+                             f"That test was rejected before running: {why}. "
+                             "Write it again, following the rules."})
+            continue
+
+        src = wrap(body, test_rel, mutant)
+        on_original = [checker.run(test_rel, src) for _ in range(1 + confirm)]
+        bad = next((x for x in on_original if not x.passed), None)
+        if bad is not None:
+            judged = judge(bad)[0]
+            draft["result"] = "errored_on_original" if judged == "errored" else "failed_on_original"
+            draft["output"] = _tail(bad, 800)
+            if judged == "errored":
+                fb = ("That test could not even run against the correct code:\n"
+                      f"{_tail(bad, 1200)}\nFix the imports or the call.")
+                r.log.append(f"attempt {attempt}: could not run on the original")
+            else:
+                fb = ("That test FAILED on the function as written, so it is wrong "
+                      f"about what the function does:\n{_tail(bad, 1200)}\n"
+                      "Work out step by step what the function as written returns "
+                      "for your input, and assert exactly that.")
+                r.log.append(f"attempt {attempt}: failed on the original")
+            messages.append({"role": "user", "content": fb})
+            continue
+
+        on_mutant = [checker.run(test_rel, src, mutant) for _ in range(1 + confirm)]
+        verdicts = [kills(x) for x in on_mutant]
+        if not all(ok for ok, _ in verdicts):
+            why = next(w for ok, w in verdicts if not ok)
+            draft["result"] = "survived_mutant"
+            draft["output"] = _tail(on_mutant[0], 400)
+            r.log.append(f"attempt {attempt}: {why}")
+            messages.append({"role": "user", "content":
+                             f"That test passes on the function as written, good. "
+                             f"But {why}. Choose an input that goes through the "
+                             "changed line and gives a different result on the "
+                             "two versions, and assert the original's result."})
+            continue
+
+        r.status = "killed"
+        draft["result"] = "proven"
+        r.test_source = src
+        r.log.append(f"attempt {attempt}: passes on the original "
+                     f"{len(on_original)}x, fails on the mutant {len(on_mutant)}x")
+        r.evidence = {
+            "original": {"passed": True, "runs": len(on_original),
+                         "seconds": round(on_original[0].seconds, 2),
+                         "output": _tail(on_original[0], 300)},
+            "mutant": {"passed": False, "runs": len(on_mutant),
+                       "seconds": round(on_mutant[0].seconds, 2),
+                       "output": _tail(on_mutant[0], 900)},
+        }
+        break
+    r.seconds = round(time.perf_counter() - t0, 2)
+    return r
+
+
+def order(mutants: list) -> list:
+    return sorted(mutants, key=lambda m: (PRIORITY.get(m.kind, 9), m.path, m.line))
+
+
+def repair_all(mutants: list, target: Target, writer, *, checker: Checker | None = None,
+               max_repairs: int | None = None, attempts: int = 3, confirm: int = 1,
+               sweep: bool = True, progress=None) -> RepairRun:
+    """Write and prove a killing test for each survivor, most valuable first.
+
+    `sweep`: once a test is accepted, the other survivors in the same file are
+    run against it before the model is asked about them. One test that pins a
+    function's behaviour often kills several of its mutants, and finding that
+    out costs one run each instead of one conversation each.
+    """
+    t0 = time.perf_counter()
+    checker = checker or Checker(target)
+    run = RepairRun(model=getattr(writer, "model", "?"))
+    pending = order(mutants)
+    done_ids = set()
+    attempted = 0
+    for m in pending:
+        if m.id in done_ids:
+            continue
+        if max_repairs is not None and attempted >= max_repairs:
+            break
+        attempted += 1
+        if progress:
+            progress(attempted, m)
+        rep = repair_one(m, target, writer, checker, attempts=attempts, confirm=confirm)
+        run.repairs.append(rep)
+        done_ids.add(m.id)
+        if rep.status != "killed" or not sweep:
+            continue
+        for other in pending:
+            if other.id in done_ids or other.path != m.path:
+                continue
+            ok, _ = kills(checker.run(rep.test_path, rep.test_source, other))
+            if ok:
+                done_ids.add(other.id)
+                rep.also_kills.append(other.id)
+                run.repairs.append(Repair(
+                    mutant_id=other.id, path=other.path, line=other.line,
+                    kind=other.kind, original=other.original,
+                    mutated=other.mutated, status="swept",
+                    killed_by=rep.test_path))
+    if run.accepted:
+        s = checker.suite(run.tests())
+        run.suite_green = s.passed
+        run.suite_tail = _tail(s, 1500)
+    run.model_calls = getattr(writer, "calls", 0)
+    run.seconds = time.perf_counter() - t0
+    return run
+
+
+def write_out(run: RepairRun, out_dir: str) -> list:
+    """The accepted tests as files under `out_dir`, plus repair.json."""
+    os.makedirs(out_dir, exist_ok=True)
+    written = []
+    for rel, src in run.tests().items():
+        full = os.path.join(out_dir, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as f:
+            f.write(src)
+        written.append(rel)
+    with open(os.path.join(out_dir, "repair.json"), "w", encoding="utf-8") as f:
+        json.dump(run.to_dict(), f, indent=1)
+    return written
