@@ -632,8 +632,11 @@ class TestWriter:
     """
 
     def __init__(self, endpoint: ChatEndpoint, max_tokens: int = 1200,
-                 temperature: float = 0.2, seed: int | None = None):
+                 temperature: float = 0.2, seed: int | None = None,
+                 prefill: bool | None = None):
         self.endpoint = endpoint
+        self.prefill = (os.getenv("MUTINY_LLM_PREFILL", "1") != "0"
+                        if prefill is None else prefill)
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.seed = seed
@@ -644,14 +647,30 @@ class TestWriter:
     def model(self) -> str:
         return self.endpoint.model
 
-    def draft(self, messages: list) -> str:
+    def draft(self, messages: list, prefill: str | None = None) -> str:
+        """One answer. `prefill` starts the assistant's reply for it.
+
+        A small model shown a function and asked for a test tends to hand the
+        function back. Starting its answer at `def test_` removes that option.
+        llama.cpp and Ollama continue a trailing assistant message (llama.cpp
+        echoes the prefix back, Ollama does not); an endpoint that ignores it
+        answers from scratch. All three are handled: the prefix is added back
+        only when the answer reads as a continuation of it.
+        """
         self.calls += 1
+        msgs = messages + ([{"role": "assistant", "content": prefill}]
+                           if prefill and self.prefill else [])
         out = self.endpoint.chat(
-            messages, temperature=self.temperature, max_tokens=self.max_tokens,
+            msgs, temperature=self.temperature, max_tokens=self.max_tokens,
             extra={"seed": self.seed} if self.seed is not None else None)
         u = getattr(self.endpoint, "last_usage", None) or {}
         self.tokens["prompt"] += int(u.get("prompt_tokens") or 0)
         self.tokens["completion"] += int(u.get("completion_tokens") or 0)
+        if prefill and self.prefill:
+            head = out.lstrip()
+            fresh = head.startswith(("```", "from ", "import ", "def ", "class ", "#"))
+            if not fresh:
+                out = prefill + out
         return out
 
 
@@ -675,16 +694,19 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
                 {"role": "user", "content": build_prompt(target.root, mutant, original,
                                                           context=context)}]
 
+    top, _ = importable(original, mutant.line)
+    mod = import_name(mutant.path)
+    prefill = (f"```python\nfrom {mod} import {top}\n\n\ndef test_"
+               if top else "```python\n")
     for attempt in range(1, attempts + 1):
         r.attempts = attempt
         try:
-            answer = writer.draft(messages)
+            answer = (writer.draft(messages, prefill=prefill)
+                      if getattr(writer, "prefill", False) else writer.draft(messages))
         except ModelUnavailable as e:
             r.log.append(f"the model did not answer: {e}")
             break
-        top, _ = importable(original, mutant.line)
-        body = ensure_import(strip_path_setup(extract_code(answer)),
-                             import_name(mutant.path), top)
+        body = ensure_import(strip_path_setup(extract_code(answer)), mod, top)
         draft = {"attempt": attempt, "body": body, "result": None, "output": "",
                  "t": round(time.perf_counter() - t0, 2)}
         r.drafts.append(draft)

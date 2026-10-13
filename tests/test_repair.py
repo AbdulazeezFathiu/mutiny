@@ -613,6 +613,39 @@ def test_graph_context_shows_the_callers_and_only_them():
     print("PASS the graph condition shows the call-graph in-neighbours, nothing else")
 
 
+def test_prefill_is_rejoined_however_the_server_answers():
+    """llama.cpp echoes a prefilled assistant turn, Ollama continues it, and
+    an endpoint that ignores it starts afresh. All three must come back as
+    one whole test file."""
+    pre = "```python\nfrom pricing import discount\n\n\ndef test_"
+
+    class Endpoint:
+        model = "stub"
+
+        def __init__(self, reply):
+            self.reply, self.sent = reply, None
+
+        def chat(self, messages, **kw):
+            self.sent = messages
+            return self.reply
+
+    for reply in (pre + "x():\n    assert discount(100, True) == 90.0\n```",   # echoed
+                  "x():\n    assert discount(100, True) == 90.0\n```",         # continued
+                  "```python\nfrom pricing import discount\n\ndef test_x():\n"
+                  "    assert discount(100, True) == 90.0\n```"):               # ignored
+        ep = Endpoint(reply)
+        w = repair.TestWriter(ep, prefill=True)
+        out = w.draft([{"role": "user", "content": "q"}], prefill=pre)
+        assert ep.sent[-1] == {"role": "assistant", "content": pre}
+        body = repair.extract_code(out)
+        assert repair.vet(body) is None, (reply, body)
+        assert body.count("def test_x") == 1, body
+    off = repair.TestWriter(Endpoint("x"), prefill=False)
+    off.draft([{"role": "user", "content": "q"}], prefill=pre)
+    assert off.endpoint.sent[-1]["role"] == "user"
+    print("PASS a prefilled answer is whole whether the server echoes, continues or ignores it")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:
