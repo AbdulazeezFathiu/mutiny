@@ -179,6 +179,41 @@ def test_stage_bakes_a_run_into_a_deployable_context():
     print("PASS deploy staging bakes the run in and strips the source")
 
 
+CANCEL = '''\
+def can_refund(user, order, days):
+    return days <= 30
+
+
+CANCEL_WINDOW_HOURS = 24
+
+
+def can_cancel(user, order, hours):
+    if user.get("id") != order.get("customer_id"):
+        return False
+    return hours < CANCEL_WINDOW_HOURS
+'''
+
+
+def test_a_module_constant_after_a_guard_is_not_a_guard():
+    # The demo merge request appends a constant below can_refund. Walking back
+    # to the previous def used to file it under can_refund, so "24 -> 23" was
+    # reported as a critical untested guard.
+    d = tempfile.mkdtemp(prefix="mutiny-gl-")
+    _ROOTS.append(d)
+    with open(os.path.join(d, "refunds.py"), "w") as f:
+        f.write(CANCEL)
+    def s(line, original, mutated):
+        return {"id": f"refunds.py:{line}:0:constant:{original}->{mutated}",
+                "path": "refunds.py", "line": line, "col": 0, "kind": "constant",
+                "original": original, "mutated": mutated, "source": "...",
+                "file_sha256": None}
+    rep = {r["location"]["lines"]["begin"]: r for r in gitlab.codequality(
+        {"survivors": [s(5, "24", "23"), s(10, "False", "True")]}, d)}
+    assert rep[5]["severity"] != "critical", rep[5]
+    assert not rep[5]["check_name"].endswith("/security"), rep[5]
+    assert rep[10]["severity"] == "critical", rep[10]
+    print("PASS a module constant is not a guard; the guard below it still is")
+
 def test_repair_order_puts_guards_first():
     d = tree()
     from mutiny.mutate import generate

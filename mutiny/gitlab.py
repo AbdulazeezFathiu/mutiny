@@ -17,6 +17,7 @@ reviewer is already looking instead of in a log nobody opens:
   python3 -m mutiny.gitlab history findings.json history.json --ref "$CI_COMMIT_SHORT_SHA"
   python3 -m mutiny.gitlab issue findings.json [repair.json] [--history h.json] [--live]
 """
+import ast
 import hashlib
 import json
 import os
@@ -41,14 +42,40 @@ def security_relevant(survivor: dict, source: str | None = None) -> bool:
     if SECURITY_WORDS.search(str(survivor.get("path", ""))):
         return True
     if source:
-        lines = source.splitlines()
-        line = survivor.get("line", 0)
         # The enclosing def is the best cheap signal of what the code is for.
-        for i in range(min(line, len(lines)) - 1, -1, -1):
-            s = lines[i].lstrip()
-            if s.startswith(("def ", "async def ", "class ")):
-                return bool(SECURITY_WORDS.search(s))
+        # Enclosing, not preceding: a module constant written below a guard
+        # belongs to no function, and is not a guard.
+        head = enclosing_def(source, survivor.get("line", 0))
+        return bool(head and SECURITY_WORDS.search(head))
     return False
+
+
+def enclosing_def(source: str, line: int) -> str | None:
+    """The `def`/`class` line of the innermost block holding `line`, or None
+    at module level."""
+    lines = source.splitlines()
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        tree = None
+    if tree is not None:
+        best = None
+        for node in ast.walk(tree):
+            if (isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                    and node.lineno <= line <= (node.end_lineno or node.lineno)
+                    and (best is None or node.lineno > best.lineno)):
+                best = node
+        return lines[best.lineno - 1].strip() if best else None
+    # Unparseable: walk back to the nearest def, stopping at any other
+    # statement that starts in column 0.
+    for i in range(min(line, len(lines)) - 1, -1, -1):
+        raw = lines[i]
+        s = raw.lstrip()
+        if s.startswith(("def ", "async def ", "class ")):
+            return s
+        if raw and raw[0] not in " \t#@)]}":
+            return None
+    return None
 
 
 def codequality(findings: dict, root: str | None = None) -> list:
