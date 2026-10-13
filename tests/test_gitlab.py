@@ -331,6 +331,32 @@ def test_the_demo_merge_request_is_fully_covered_and_hides_the_line_25_flip():
     print(f"PASS the demo MR runs every line of can_cancel, yet line 25 "
           f"False -> True survives (score {data['score']:.0%}, gate fails)")
 
+def test_the_pipeline_reproves_committed_tests_before_anything_merges():
+    ci = open(os.path.join(ROOT, ".gitlab-ci.yml"), encoding="utf-8").read()
+    stages = ci.split("\nstages: [", 1)[1].split("]", 1)[0].split(", ")
+    job = ci.split("\nmutiny:reverify:\n", 1)[1].split("\n\n", 1)[0]
+    assert "stage: test" in job and "merge_request_event" in job, job
+    assert '--since "$CI_MERGE_REQUEST_DIFF_BASE_SHA"' in job
+    assert "allow_failure" not in job, "an unproven test must fail the pipeline"
+    merge = ci.split("\nauto-merge:\n", 1)[1].split("\n\n", 1)[0]
+    assert "needs:" not in merge, "auto-merge must wait for every earlier stage"
+    assert stages.index("test") < stages.index("plan")
+    assert "stage: plan" in merge
+    # The proven test committed in docs/demo, dropped into the shop, re-proves
+    # from its header alone, which is what the job runs.
+    d = tempfile.mkdtemp(prefix="mutiny-rv-")
+    _ROOTS.append(d)
+    shop = os.path.join(d, "shop")
+    shutil.copytree(os.path.join(ROOT, "examples", "shop"), shop)
+    shutil.copy(os.path.join(ROOT, "docs", "demo", "test_mutiny_refunds_l11_1e0140.py"),
+                os.path.join(shop, "tests"))
+    run = subprocess.run([sys.executable, "-m", "mutiny", "reverify", shop],
+                         cwd=ROOT, capture_output=True, text=True, timeout=300)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)["proven"] == 1
+    print("PASS mutiny:reverify runs on merge requests before auto-merge, and "
+          "re-proves the demo's committed test")
+
 def test_repair_order_puts_guards_first():
     d = tree()
     from mutiny.mutate import generate

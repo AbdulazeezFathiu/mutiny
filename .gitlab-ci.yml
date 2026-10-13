@@ -4,14 +4,15 @@
 # deploys a live board to Google Cloud Run.
 #
 #   plan      scheduled run files an issue for what the agent could not fix
-#   create    repair agent (or the GitLab Duo flow in flows/) commits proven tests
+#   create    the GitLab Duo flow in flows/ (or the CI repair job) commits proven tests
 #   verify    suites + mutiny on the MR diff
 #   package   wheel built every main pipeline, published on tags
 #   secure    SAST + secret detection; survivors in guard code tagged critical
 #   release   Cloud Run deploy tracked as the production environment
 #   configure Workload Identity Federation, infra as scripts in deploy/gcp
 #   monitor   board smoke test, score history, falling-score alert
-#   govern    --fail-under score policy blocks weak merges; flows validated
+#   govern    --fail-under score policy blocks weak merges; mutiny:reverify re-proves
+#             every committed test_mutiny_*.py; flows validated
 #
 # Variables (Settings > CI/CD > Variables), all optional, each gates one job:
 #   MUTINY_GITLAB_TOKEN  project access token (api, Developer) so the repair job
@@ -131,6 +132,31 @@ mutiny:main:
     - >
       python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
       --no-docker --workers 4 --json mutiny-findings.json --html mutiny-report.html
+
+# Govern what the agents commit. The Duo flow's publish step is a model
+# committing what another model reported as proven. This job takes neither
+# model's word: every test_mutiny_*.py is proven again against the mutant its
+# header names, rebuilt from the code in this commit (passes on the code, fails
+# on the mutant, twice each, fresh copies). One unproven test fails the
+# pipeline, and a failed pipeline never auto-merges. Tests this merge request
+# adds or changes must be proven now; older ones may be stale (their mutant
+# went away when the code changed) but never failing.
+mutiny:reverify:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - >
+      if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
+      python3 -m mutiny reverify examples/shop --since "$CI_MERGE_REQUEST_DIFF_BASE_SHA" > mutiny-reverify-mr.json;
+      fi
+    - python3 -m mutiny reverify examples/shop --allow-stale > mutiny-reverify.json
+  artifacts:
+    when: always
+    paths: [mutiny-reverify*.json]
 
 # ------------------------------------------------------------------- create
 
