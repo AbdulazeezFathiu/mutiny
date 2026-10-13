@@ -22,6 +22,9 @@ definition:
         - from: "context:inputs.user_rule"
           as: agents_dot_md
           optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: skills
+          optional: true
       toolset:
         - get_merge_request
         - list_merge_request_diffs
@@ -44,6 +47,9 @@ definition:
           as: project_id
         - from: "context:inputs.user_rule"
           as: agents_dot_md
+          optional: true
+        - from: "context:inputs.workspace_agent_skills"
+          as: skills
           optional: true
       toolset:
         - run_command
@@ -91,9 +97,26 @@ definition:
           Repository rules (AGENTS.md), if any:
           {{agents_dot_md}}
 
+          Project skills, if any (skills/mutiny/SKILL.md is the mutiny one):
+          {{skills}}
+
+          run_command: mutiny runs a test suite once per mutant, which takes
+          longer than run_command's default 120 seconds. Always pass
+          timeout 900 for any python3 -m mutiny command. If the tool says the
+          timeout parameter is not supported, run the same command without it.
+
           Steps:
-          1. Find the merge request IID in the goal. Call get_merge_request with
-             project_id {{project_id}} to learn its source and target branches.
+          1. Find the merge request IID in the goal (the number after
+             "merge_requests/" or "!"). Call get_merge_request with project_id
+             {{project_id}} to learn its source and target branches.
+             If get_merge_request fails (for example "404 Project Not Found"),
+             do not stop. Fall back to git, which reads the same facts from the
+             clone you are in:
+               run_command: git branch --show-current      (source branch)
+               run_command: git ls-remote --symref origin HEAD
+                 (the line "ref: refs/heads/<name>  HEAD" names the default
+                 branch; use it as the target branch)
+             Say in your final answer that you used the fallback.
           2. run_command:
              git fetch origin +refs/heads/<target_branch>:refs/remotes/origin/<target_branch>
           3. Find the mutiny settings in AGENTS.md (target directory and test
@@ -108,7 +131,8 @@ definition:
              table of survivors (file:line, original -> mutated). Mark any in
              permission, auth or validation code as a guard nobody tests. One
              sentence on what a survivor means: a change you could merge today
-             with a green pipeline.
+             with a green pipeline. If the note cannot be posted, carry on and
+             put its text in your final answer.
 
           Final answer: the merge request IID, source branch, target directory,
           test command, and the survivors as "index | file:line | change",
@@ -132,6 +156,13 @@ definition:
           Repository rules (AGENTS.md), if any:
           {{agents_dot_md}}
 
+          Project skills, if any (skills/mutiny/SKILL.md is the mutiny one):
+          {{skills}}
+
+          run_command: always pass timeout 600 for python3 -m mutiny verify and
+          for the suite run (the default is 120 seconds). If the tool says the
+          timeout parameter is not supported, run the same command without it.
+
           The hunter's report:
           {{hunt_report}}
 
@@ -151,6 +182,8 @@ definition:
                --mutant <index> --test-file tests/test_mutiny_<module>_<index>.py
              It prints JSON. "proven": true means keep the file. Otherwise read
              "why" and the outputs, fix the test and verify again, at most 3 tries.
+             verify rewrites the file with a header naming the mutant it was
+             proven against; keep that header, the pipeline re-proves from it.
           4. If it is never proven, run_command: rm <that file>. Do not keep it.
           5. Finally run the target's whole suite once with run_command, to be
              sure the new tests do not break it.
@@ -183,6 +216,9 @@ definition:
              project {{project_id}}, branch = the merge request's source branch,
              one "create" action per file with its exact content, commit message
              starting "mutiny: " and naming how many survivors the tests kill.
+             Commit each file exactly as read: the pipeline's mutiny:reverify job
+             runs mutiny verify again on every test_mutiny_*.py from its header
+             and fails the merge request if any one is not proven.
           2. create_merge_request_note on the merge request with a table:
              where | the change the suite missed | new test | on your code: passes |
              on the change: FAILS. Under it, each test's failing output from
