@@ -135,9 +135,13 @@ def cmd_repair(a):
         for line in open(os.path.join(paths(a)["results"], name)):
             try:
                 e = json.loads(line)
-                done.add((e["repo"], e["mutant_id"], e["seed"]))
             except ValueError:
-                pass
+                continue
+            # An episode the model never answered (overflow, server down) is
+            # an infrastructure failure, not a result: it is run again.
+            if any("the model did not answer" in x for x in e.get("log", [])):
+                continue
+            done.add((e["repo"], e["mutant_id"], e["seed"]))
     cfg = endpoint_settings()
     if not cfg:
         sys.exit("set MUTINY_LLM_BASE_URL (and MUTINY_LLM_MODEL) first")
