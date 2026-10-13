@@ -180,6 +180,18 @@ Concretely, with Gemma 4 E2B (4-bit, llama.cpp, CPU only):
 - Repair prompts show the mutation diff, which a real bug report would not;
   this measures "catch a known fault", the hardening setting of Harman et al.
 
+## Which prize to aim at
+
+A writeup can be considered for several awards but win only one. Two fit:
+
+- **Best Paper** if the findings are sharp (RQ2 especially).
+- **Best New Resource** ($10k): the logged episodes are a dataset nobody has:
+  real-library surviving mutants, each with every draft a small model wrote,
+  executed on the original and the mutant, labelled proven / passes but
+  catches nothing / wrong oracle / cannot run / cut off. Plus the harness that
+  makes more of it from any repository with a suite. If the numbers are
+  modest, lead with the resource.
+
 ## What is not done yet (for Subomi)
 
 - The prose. All of it.
