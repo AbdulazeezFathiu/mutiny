@@ -15,11 +15,13 @@ mutiny flips one word in the refund permission check:
 
 all 8 tests still pass.  Any customer can now refund any order.
 
-repair agent  ->  tests/test_mutiny_refunds_l11.py
+repair agent  ->  tests/test_mutiny_refunds_l11_1e0140.py   (Gemma 4 E2B, on a CPU, first draft)
               passes on your code      (2 of 2 runs, fresh copy)
               FAILS on the flipped one (2 of 2 runs, fresh copy)
               full suite still green   ->  committed to your merge request, with that evidence
 ```
+
+That is a real run, not a mock-up: the test, the evidence and the merge request description it produced are in [docs/demo](docs/demo).
 
 Coverage tells you a line ran. It cannot tell you whether anything would notice if that line were wrong. Coding agents now write most of the tests in a merge request, and those tests pass. Mutiny is the adversary that checks whether they can fail.
 

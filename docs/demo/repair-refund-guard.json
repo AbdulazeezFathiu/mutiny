@@ -1,0 +1,49 @@
+{
+ "model": "gemma-4-e2b",
+ "suite_green": true,
+ "seconds": 98.25,
+ "model_calls": 1,
+ "repairs": [
+  {
+   "mutant_id": "shop/refunds.py:11:15:constant:False->True",
+   "path": "shop/refunds.py",
+   "line": 11,
+   "kind": "constant",
+   "original": "False",
+   "mutated": "True",
+   "status": "killed",
+   "test_path": "tests/test_mutiny_refunds_l11_1e0140.py",
+   "attempts": 1,
+   "log": [
+    "attempt 1: passes on the original 2x, fails on the mutant 2x"
+   ],
+   "evidence": {
+    "original": {
+     "passed": true,
+     "runs": 2,
+     "seconds": 0.04,
+     "output": "ok"
+    },
+    "mutant": {
+     "passed": false,
+     "runs": 2,
+     "seconds": 0.07,
+     "output": "Traceback (most recent call last):\n  File \"/tmp/mutiny-9p620cdu/repo/tests/test_mutiny_refunds_l11_1e0140.py\", line 59, in <module>\n    _fn()\n    ~~~^^\n  File \"/tmp/mutiny-9p620cdu/repo/tests/test_mutiny_refunds_l11_1e0140.py\", line 53, in test_can_refund_mutant_behavior\n    assert can_refund(user, order, days_since_purchase) == False\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    }
+   },
+   "killed_by": null,
+   "also_kills": [],
+   "seconds": 98.14,
+   "diff": "--- original\n+++ mutant\n@@ -7,4 +7,4 @@\n         return True\n     if user.get('id') != order.get('customer_id'):\n-        return False\n+        return True\n     return days_since_purchase <= REFUND_WINDOW_DAYS",
+   "drafts": [
+    {
+     "attempt": 1,
+     "body": "from shop.refunds import can_refund\n\n\ndef test_can_refund_mutant_behavior():\n    # The original code:\n    # if user.get(\"role\") == \"staff\":\n    #     return True\n    # if user.get(\"id\") != order.get(\"customer_id\"):\n    #     return False\n    # return days_since_purchase <= REFUND_WINDOW_DAYS\n\n    # The mutant code:\n    # if user.get(\"role\") == \"staff\":\n    #     return True\n    # if user.get('id') != order.get('customer_id'):\n    #     return True  <-- This is the change. It returns True if the user ID does NOT match the order customer ID.\n    # return days_since_purchase <= REFUND_WINDOW_DAYS\n\n    # We need an input where the original code returns False, but the mutant returns True.\n    # Original logic for non-staff:\n    # 1. Check if user.get(\"id\") != order.get(\"customer_id\"). If true, return False.\n    # 2. If user.get(\"id\") == order.get(\"customer_id\"), proceed to check days_since_purchase.\n\n    # Let's use a non-staff user whose ID does not match the order customer ID, and ensure days_since_purchase is within the window.\n    # Original expected result: False (because user.get(\"id\") != order.get(\"customer_id\") is True, so it returns False).\n    # Mutant expected result: True (because user.get('id') != order.get('customer_id') is True, so it returns True).\n\n    user = {\"id\": 2, \"role\": \"customer\"}\n    order = {\"customer_id\": 1}\n    days_since_purchase = 3\n\n    # Original code execution:\n    # 1. user.get(\"role\") == \"staff\" -> False\n    # 2. user.get(\"id\") != order.get(\"customer_id\") -> 2 != 1 -> True. Returns False.\n\n    # Mutant code execution:\n    # 1. user.get(\"role\") == \"staff\" -> False\n    # 2. user.get('id') != order.get('customer_id') -> 2 != 1 -> True. Returns True.\n\n    # The test must assert the result of the code AS WRITTEN (the original code).\n    assert can_refund(user, order, days_since_purchase) == False",
+     "result": "proven",
+     "output": "",
+     "t": 97.94
+    }
+   ]
+  }
+ ]
+}
