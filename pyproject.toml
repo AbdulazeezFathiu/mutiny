@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mutiny"
+version = "0.3.0"
+description = "Mutation testing that writes the missing test: survivors in, proven killing tests out."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+mutiny = "mutiny.__main__:main"
+
+[tool.setuptools]
+packages = ["mutiny"]
