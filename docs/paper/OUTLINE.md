@@ -118,29 +118,64 @@ Concretely, with Gemma 4 E2B (4-bit, llama.cpp, CPU only):
   `results/*.jsonl`. Publish the jsonl as a Kaggle dataset alongside the
   notebook.
 
-## Findings (fill from RESULTS.md, one bullet each)
+## Findings (from RESULTS.md, 13 Oct 2026; 157 episodes, 453 drafts)
 
-- F1 (RQ1): repaired rate with feedback, all libraries, with CI. Compare to
-  first-draft rate. The gap is what execution feedback buys.
-- F2 (RQ2): theatre rate, and weak-check false-accept rate. Headline sentence
-  candidate: "X% of the tests Gemma wrote that passed on correct code would not
-  have caught the bug they were written for."
-- F3 (RQ3): dominant failure is ... (from the by-attempt table). Which mutant
-  kinds are hardest.
-- F4 (RQ4): context ablation effect, with CI; say plainly if it is not
-  significant.
-- F5: per-seed spread (sampling variance) versus between-library spread.
-- F6: the engineering result that makes the measurement trustworthy: reused
-  working copies produce wrong verdicts in both directions because CPython
-  trusts a `.pyc` whose source changed within mtime granularity
-  (`docs/ENGINEERING.md`). Any agent harness that reuses a checkout between
-  candidate patches is exposed to the same bug.
+Numbers are for Gemma 4 E2B QAT Q4_0 on CPU; CIs are 95% cluster bootstrap
+over the 32 survivors. Write the prose around these; do not round them up.
+
+- **F1 (RQ1, capability).** With execution feedback (up to 3 drafts), 12%
+  [3%, 22%] of survivors got a proven killing test (condition full, 3 seeds:
+  16%, 9%, 10%). First drafts alone: 4% [0%, 12%]. Feedback roughly triples
+  the yield, from a low base. By library: semver 29% [8%, 58%], slugify 9%,
+  tabulate 9%, inflection 0%.
+- **F2 (RQ2, theatre). The headline.** Of drafts that passed on the original
+  code, **88% [75%, 97%] also passed on the mutant they were written to
+  catch.** A "run it, it is green" acceptance check would have accepted a
+  vacuous test in **81% [65%, 96%]** of episodes where the model produced any
+  green test (first green draft). Candidate sentence: "Nine in ten of the tests
+  a small model wrote that passed would not have caught the bug they were
+  written for."
+- **F3 (RQ3, anatomy).** 453 drafts: 171 cut off while reasoning in comments
+  (62% of first drafts, 98/157), 131 green but catching nothing, 108 wrong
+  about what the code returns (failed on the original), 24 could not run, 2
+  rejected statically for reading source, 17 proven. Why green drafts caught
+  nothing (AST classification of 79 in condition full): 56 call the code on
+  input where original and mutant agree, 21 contain no assertion at all, 2
+  test a stand-in they defined themselves. Repair rate by kind: return 28%,
+  binop 22%, boolop 18%, compare 12%, constant 0%.
+- **F4 (RQ4, context).** Paired on seed 0: existing-tests context 5/32,
+  call-graph callers 3/32, no context 3/32. Discordant pairs 2-0 in both
+  comparisons: suggestive, not significant at this n. Say so.
+- **F5 (ceiling).** Only 5 of 32 survivors were killed by any draft in any run
+  (a lower bound on the non-equivalent ones); on those five the repair rate
+  is 79%. Reading the 27 never-killed: several look equivalent or observable
+  only through CLI help text (argparse help strings, a `__package__` check),
+  others are rule-ordering constants in inflection whose effect needs a
+  specific word. **To do before submission: an equivalence audit of the 27**
+  (by hand or by a stronger model plus a check), because it decides whether
+  F1 is "the model is weak" or "most survivors are unkillable".
+- **F6 (cost).** Median 141 s and about 8,500 tokens per episode on a shared
+  24-core box, 10 threads, no GPU; decode 3 to 15 tokens/s depending on load.
+- **F7 (harness matters more than expected).** Three pilots (16 episodes, 1
+  repair) failed on the harness, not the task: the model returned the function
+  instead of a test, forgot to import it, or reasoned until truncated. A
+  task-first prompt, a skeleton with the import, an assistant prefill at
+  `def test_` and a specific "you were cut off" message turned that into the
+  numbers above. The demo case (`docs/demo`): a permission check flipped to
+  allow everyone was caught by Gemma's first draft.
+- **F8 (verdict trustworthiness).** Reused working copies give wrong verdicts
+  in both directions because CPython trusts a stale `.pyc` (see
+  `docs/ENGINEERING.md`); every check here ran in a fresh copy, twice. Any
+  agent harness that reuses a checkout between candidate patches is exposed.
 
 ## Figures
 
 - Fig 1 `fig1_repair_rate.png`: first draft vs with feedback, per library, CIs.
 - Fig 2 `fig2_draft_outcomes.png`: what each draft did, by attempt number.
-- Fig 3 `fig3_context_ablation.png`: full vs no context (if run).
+- Fig 3 `fig3_context_ablation.png`: full vs graph vs no context. Note: as
+  drawn it pools full's 3 seeds against 1 seed for the others; for the paper,
+  redraw on seed 0 only (paired), or show it as the table in F4.
+- Fig 4 `fig4_theatre_kinds.png`: why green drafts caught nothing.
 - Table 1: mutation runs per library (score, survivors, flaky, wall time).
 - Table 2: repair metrics per library with CIs.
 
