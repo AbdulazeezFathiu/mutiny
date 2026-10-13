@@ -71,19 +71,40 @@ Concretely, with Gemma 4 E2B (4-bit, llama.cpp, CPU only):
   and type annotations excluded. Each mutant runs the suite in a fresh copy;
   every apparent survivor is re-run twice and dropped if its verdict moves
   (`confirm=2`). Flaky count reported per library.
-- **Sample.** 12 survivors per library, fixed seed 2026, stratified round-robin
-  over mutant kinds so constants (the most numerous and most often equivalent)
-  do not dominate.
-- **Agent.** One conversation per (mutant, seed): system prompt, the function,
-  the unified diff of the mutation (operator mutants diffed against the
-  unparsed original so only the mutation shows), an excerpt of existing tests
-  that call the module (absent in `nocontext`), and rules (plain asserts, call
-  the code, do not read source). Temperature 0.2, seeds 0, 1, 2 passed to the
-  server, max 1,200 new tokens, up to 3 drafts.
+- **Sample.** 8 survivors per library (32 in all), fixed seed 2026, stratified
+  round-robin over mutant kinds so constants (the most numerous and most often
+  equivalent) do not dominate. (12 per library was planned; CPU throughput on a
+  shared machine forced 8.)
+- **Agent.** One conversation per (mutant, seed). The prompt opens with the
+  task ("write ONE new unit test... not a rewrite of the function"), then the
+  function, the unified diff of the mutation (operator mutants diffed against
+  the unparsed original so only the mutation shows), the context for the
+  condition (`full`: an excerpt of existing tests that call the module;
+  `graph`: the source of up to two functions in the library that call the
+  mutated one, i.e. its one-hop in-neighbours in an AST call graph;
+  `nocontext`: neither), the rules, and a skeleton with the import already
+  written. The assistant turn is prefilled with that import and `def test_`.
+  Temperature 0.2, seeds 0, 1, 2 passed to the server, max 1,000 new tokens,
+  up to 3 drafts.
+- **Pilots (excluded from all results, logs kept in `results-pilot*/`).** 16
+  episodes on python-slugify across three pilots, 1 repair. They showed the
+  harness, not the model, failing first: the model returned the function
+  instead of a test, called it without importing it, or reasoned in comments
+  until truncated. Each pilot led to one change (task-first prompt and
+  skeleton with automatic import; assistant prefill; a "cut off mid-reasoning"
+  verdict with specific feedback). Report this; it is a finding about how
+  small models must be driven, and hiding it would cost Verifiability.
 - **Verifier.** Static vet (rejects `open`, `inspect`, `__file__`, `exec`,
   etc.), then run on original x2, then on mutant x2, each in a fresh copy,
   60 s timeout; a hang on the mutant is not accepted. Feedback after a failed
-  draft quotes the failing output.
+  draft quotes the failing output. Draft outcomes: truncated (cut off while
+  reasoning in comments), rejected (static), could not run, wrong about the
+  code (fails on original), passes but catches nothing (passes on mutant),
+  proven.
+- **Conditions run, in priority order** (resumable, libraries interleaved so a
+  partial run covers all four): `full` seed 0, `nocontext` seed 0, `graph`
+  seed 0, `full` seeds 1 and 2. RESULTS.md states how many episodes of each
+  actually completed.
 - **Statistics.** Cluster bootstrap over mutants (2,000 resamples, seeds kept
   together) for 95% CIs; per-seed rates reported to show sampling variance.
   "Killable" = killed by any draft in any run, a lower bound on non-equivalent
@@ -150,7 +171,7 @@ Concretely, with Gemma 4 E2B (4-bit, llama.cpp, CPU only):
 
 ## Threats to validity (write honestly)
 
-- Python only, four small libraries, 48 survivors; generality claims must stay
+- Python only, four small libraries, 32 survivors; generality claims must stay
   modest. Mitigation: method is language-agnostic, harness is one command.
 - Survivors sampled from operator mutants only; model-written mutants not
   studied here.
