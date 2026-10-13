@@ -242,7 +242,7 @@ def figures(summary, out_dir):
     s = summary.get(("full", "all"))
     if s:
         fig, ax = plt.subplots(figsize=(7, 3.0))
-        colours = {"truncated": "#e8e8ec", "rejected": "#c9ccd1", "errored_on_original": "#e0b26b",
+        colours = {"truncated": "#aab1bd", "rejected": "#6f7682", "errored_on_original": "#e0b26b",
                    "failed_on_original": "#d1745f", "survived_mutant": "#8e6bbf",
                    "proven": "#3d5a80"}
         atts = sorted(s["by_attempt"])
