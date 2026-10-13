@@ -2,13 +2,16 @@
           [--diff-base REF] [--json PATH] [--repair [--pr gitlab|github]]
 mutiny repair <repo> --findings PATH [--pr gitlab|github [--live]]
 mutiny verify <repo> --findings PATH --mutant N --test-file PATH
+mutiny reverify <repo> [--since REF] [--allow-stale]
 
 `--repair` turns findings into fixes: for every confirmed survivor the repair
 agent drafts a test, proves it passes on the code as written and fails on the
 mutant, and (with `--pr`) opens a pull or merge request carrying that proof.
 `verify` is the same proof on its own, for a test somebody else wrote, which is
 how a GitLab Duo agent or any other coding agent hands its work to mutiny to be
-checked rather than trusted.
+checked rather than trusted. `reverify` runs that proof again on every
+committed test_mutiny_*.py, against the mutant its header names, so a pipeline
+can refuse a test an agent committed on its own say-so.
 
 Two things change what this is rather than how fast it runs, and both are on
 whenever they can be.
@@ -121,6 +124,36 @@ def repair_main(argv) -> int:
     return _do_repair(a, t, survivors, findings)
 
 
+def _body(src: str) -> str:
+    """The test functions of a file, without mutiny's header and runner or an
+    agent's own sys.path setup."""
+    from . import repair
+    marker = "_sys.path.insert(0, _p)"
+    return (src.split(marker, 1)[-1].split('\n\nif __name__ == "__main__":')[0]
+            if marker in src else repair.strip_path_setup(src))
+
+
+def _prove(root: str, test_rel: str, src: str, m, command: str, timeout: float,
+           test_command=None) -> dict:
+    """Run one test file on the code as written and on the mutant, twice
+    each, each in a fresh copy. Proven only if it passes on one and fails on
+    the other every time."""
+    from . import repair
+    t = Target(root=root, test_command=test_command or ["true"], timeout=timeout)
+    checker = repair.Checker(t, command=command)
+    orig = [checker.run(test_rel, src) for _ in range(2)]
+    mut = [checker.run(test_rel, src, m) for _ in range(2)]
+    verdicts = [repair.kills(r) for r in mut]
+    proven = all(r.passed for r in orig) and all(ok for ok, _ in verdicts)
+    why = ("passes on the code as written and fails on the mutant, twice each"
+           if proven else
+           "fails on the code as written" if not all(r.passed for r in orig)
+           else next(w for ok, w in verdicts if not ok))
+    return {"proven": proven, "why": why, "mutant": m.id,
+            "original_output": repair._tail(orig[0], 400),
+            "mutant_output": repair._tail(mut[0], 800)}
+
+
 def verify_main(argv) -> int:
     """Prove or refute one test against one survivor. Exit 0 only on proof."""
     import json
@@ -146,34 +179,83 @@ def verify_main(argv) -> int:
         return 2
     path = os.path.join(root, a.test_file)
     src = open(path, encoding="utf-8").read()
-    marker = "_sys.path.insert(0, _p)"
-    body = (src.split(marker, 1)[-1].split('\n\nif __name__ == "__main__":')[0]
-            if marker in src else repair.strip_path_setup(src))
+    body = _body(src)
     why = repair.vet(body)
     if why:
         print(json.dumps({"proven": False, "why": f"rejected unread: {why}"}))
         return 1
-    if marker not in src:
-        # An agent's test, normalised in place: the header that makes it
-        # importable from anywhere and the runner that makes it a script. The
-        # file that is proven is the file that gets committed.
-        src = repair.wrap(body, a.test_file, m)
+    # An agent's test, normalised in place: the header that makes it importable
+    # from anywhere and names the mutant it is proven against, and the runner
+    # that makes it a script. The file that is proven is the file that gets
+    # committed, and its header is what `reverify` proves it against again.
+    wrapped = repair.wrap(body, a.test_file, m)
+    if wrapped != src:
+        src = wrapped
         with open(path, "w", encoding="utf-8") as f:
             f.write(src)
-    t = Target(root=root, test_command=data["test_command"], timeout=a.timeout)
-    checker = repair.Checker(t, command=a.command)
-    orig = [checker.run(a.test_file, src) for _ in range(2)]
-    mut = [checker.run(a.test_file, src, m) for _ in range(2)]
-    verdicts = [repair.kills(r) for r in mut]
-    proven = all(r.passed for r in orig) and all(ok for ok, _ in verdicts)
-    why = ("passes on the code as written and fails on the mutant, twice each"
-           if proven else
-           "fails on the code as written" if not all(r.passed for r in orig)
-           else next(w for ok, w in verdicts if not ok))
-    print(json.dumps({"proven": proven, "why": why, "mutant": m.id,
-                      "original_output": repair._tail(orig[0], 400),
-                      "mutant_output": repair._tail(mut[0], 800)}, indent=1))
-    return 0 if proven else 1
+    res = _prove(root, a.test_file, src, m, a.command, a.timeout, data["test_command"])
+    print(json.dumps(res, indent=1))
+    return 0 if res["proven"] else 1
+
+
+def reverify_main(argv) -> int:
+    """Prove every committed test_mutiny_*.py again, from its own header.
+
+    For a pipeline: the Duo flow's publish step commits what its repair step
+    reported as proven, and this is the check that does not take either
+    model's word for it. Exit 1 if any test is not proven now.
+    """
+    import glob
+    import json
+    import subprocess
+    from . import repair
+    ap = argparse.ArgumentParser(prog="mutiny reverify")
+    ap.add_argument("repo")
+    ap.add_argument("--tests", default="**/test_mutiny_*.py",
+                    help="glob of the tests to re-prove, relative to the repo")
+    ap.add_argument("--since", metavar="REF", default=None,
+                    help="only tests added or changed since this git ref, e.g. "
+                         "the merge request's diff base")
+    ap.add_argument("--findings", default=None,
+                    help="where to find model-written (semantic) mutants, "
+                         "which cannot be rebuilt from the code")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="pass tests whose mutant no longer exists because the "
+                         "code changed since they were proven")
+    ap.add_argument("--command", default="python3 {file}")
+    ap.add_argument("--timeout", type=float, default=120.0)
+    a = ap.parse_args(argv)
+    root = os.path.abspath(a.repo)
+    files = sorted(os.path.relpath(p, root) for p in
+                   glob.glob(os.path.join(root, a.tests), recursive=True))
+    if a.since:
+        changed = subprocess.run(
+            ["git", "-C", root, "diff", "--relative", "--name-only",
+             "--diff-filter=AM", a.since], capture_output=True, text=True,
+            check=True).stdout.split()
+        files = [f for f in files if f in changed]
+    results = []
+    for rel in files:
+        src = open(os.path.join(root, rel), encoding="utf-8").read()
+        m, why = repair.mutant_named_in(src, root, a.findings)
+        if m is None:
+            results.append({"file": rel, "status": "stale" if why.startswith("stale")
+                            else "failed", "why": why})
+        elif repair.vet(_body(src)):
+            results.append({"file": rel, "status": "failed", "mutant": m.id,
+                            "why": "rejected unread: " + repair.vet(_body(src))})
+        else:
+            res = _prove(root, rel, src, m, a.command, a.timeout)
+            results.append({"file": rel, "status": "proven" if res["proven"] else "failed",
+                            **{k: res[k] for k in ("mutant", "why", "mutant_output")}})
+        r = results[-1]
+        sys.stderr.write(f"{r['status']:>7}  {rel}  {r.get('mutant', '')}\n")
+    count = {k: sum(r["status"] == k for r in results) for k in ("proven", "failed", "stale")}
+    print(json.dumps({**count, "tests": results}, indent=1))
+    ok = count["failed"] == 0 and (a.allow_stale or count["stale"] == 0)
+    sys.stderr.write(f"reverify: {count['proven']} proven, {count['failed']} failed, "
+                     f"{count['stale']} stale -> {'ok' if ok else 'FAIL'}\n")
+    return 0 if ok else 1
 
 
 def main(argv=None):
@@ -182,6 +264,8 @@ def main(argv=None):
         return repair_main(argv[1:])
     if argv and argv[0] == "verify":
         return verify_main(argv[1:])
+    if argv and argv[0] == "reverify":
+        return reverify_main(argv[1:])
     ap = argparse.ArgumentParser(prog="mutiny")
     ap.add_argument("repo")
     ap.add_argument("--test", required=True, help="command that runs the suite")

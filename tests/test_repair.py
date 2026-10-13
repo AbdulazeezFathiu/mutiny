@@ -535,6 +535,62 @@ def test_verify_proves_a_test_someone_else_wrote():
     print("PASS `mutiny verify` proves a good test and refutes one that cannot tell")
 
 
+def test_reverify_reproves_committed_tests_from_their_header():
+    """The Duo flow's publish step is a model committing what another model
+    reported. `mutiny reverify` is the deterministic check behind it: every
+    test_mutiny_*.py is proven again, against the mutant its own header names,
+    rebuilt from the code as it is now. It needs no findings file, because by
+    the time the tests are committed the mutant is no longer a survivor."""
+    import contextlib
+    import io
+    t = repo()
+    rep = engine.run(t, workers=2)
+    fpath = os.path.join(t.root, "findings.json")
+    repair.dump_findings(rep, t, fpath)
+    idx = next(i for i, v in enumerate(rep.survived) if ":compare:>=->>" in v.mutant.id)
+    m = rep.survived[idx].mutant
+    path = os.path.join(t.root, "tests", "test_mutiny_pricing_0.py")
+    with open(path, "w") as f:
+        f.write(GOOD)
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert main(["verify", t.root, "--findings", fpath, "--mutant", str(idx),
+                     "--test-file", "tests/test_mutiny_pricing_0.py"]) == 0
+    assert repair.MUTANT_TAG + m.id in open(path).read()
+    os.remove(fpath)
+
+    def reverify(*extra):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = main(["reverify", t.root, *extra])
+        return code, json.loads(out.getvalue())
+
+    code, res = reverify()
+    assert code == 0 and res["proven"] == 1 and res["failed"] == 0, res
+    # A model swaps in a test that cannot tell the versions apart, header intact.
+    with open(path, "w") as f:
+        f.write(repair.wrap(CANNOT_TELL, "tests/test_mutiny_pricing_0.py", m))
+    code, res = reverify()
+    assert code == 1 and res["failed"] == 1, res
+    assert "passed on the changed code too" in res["tests"][0]["why"], res
+    # A model commits a test mutiny never saw: no header, no proof.
+    with open(path, "w") as f:
+        f.write(GOOD)
+    code, res = reverify()
+    assert code == 1 and "names no mutant" in res["tests"][0]["why"], res
+    # The code under test changed so the mutant no longer exists: stale, which
+    # fails a merge request but can be allowed on the default branch.
+    with open(path, "w") as f:
+        f.write(repair.wrap(GOOD, "tests/test_mutiny_pricing_0.py", m))
+    src = open(os.path.join(t.root, "pricing.py")).read()
+    with open(os.path.join(t.root, "pricing.py"), "w") as f:
+        f.write(src.replace("total >= 100", "total > 99"))
+    code, res = reverify()
+    assert code == 1 and res["tests"][0]["status"] == "stale", res
+    code, res = reverify("--allow-stale")
+    assert code == 0 and res["stale"] == 1, res
+    print("PASS reverify re-proves committed tests from their header, and fails "
+          "a swapped, unheadered or stale one")
+
 def test_fail_under_gates_the_pipeline():
     t = repo()
     import contextlib

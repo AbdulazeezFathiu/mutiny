@@ -156,6 +156,12 @@ def test_path_for(mutant: Mutant, root: str) -> str:
     return f"{test_dir(root)}/test_mutiny_{stem}_l{mutant.line}_{tag}.py"
 
 
+# The header line naming the mutant a test was proven against, so the proof can
+# be run again later from the file alone (`mutiny reverify`). A comment, not a
+# docstring line, so no mutant's text can be read as an escape sequence.
+MUTANT_TAG = "# mutiny-mutant: "
+
+
 def wrap(body: str, test_rel: str, mutant: Mutant) -> str:
     """The model's tests, between a header and a runner this module owns.
 
@@ -173,6 +179,7 @@ def wrap(body: str, test_rel: str, mutant: Mutant) -> str:
         f"Your suite passed with this change applied to {mutant.path}:{mutant.line}:\n"
         f"    {mutant.original} -> {mutant.mutated}\n"
         f'This file fails on that change and passes on the code as written.\n"""\n'
+        f"{MUTANT_TAG}{mutant.id}\n"
         f"import os as _os, sys as _sys\n"
         f"_ROOT = {root_expr.replace('os.path', '_os.path')}\n"
         f"for _p in (_ROOT, _os.path.join(_ROOT, 'src')):\n"
@@ -193,6 +200,43 @@ def wrap(body: str, test_rel: str, mutant: Mutant) -> str:
         "            raise AssertionError(\"unittest reported failures\")\n"
         "    print(\"ok\")\n")
     return header + body.strip("\n") + footer
+
+
+def mutant_named_in(src: str, root: str, findings: str | None = None):
+    """(mutant, why) for the mutant a test file's header names, rebuilt from
+    the code as it is now. `mutant` is None when the header names none
+    (why starts "names no mutant") or the code no longer has it ("stale")."""
+    from .mutate import generate
+    mid = next((ln[len(MUTANT_TAG):].strip() for ln in src.splitlines()
+                if ln.startswith(MUTANT_TAG)), None)
+    legacy = None
+    if mid is None:
+        # Files written before the tag carry path:line and the change.
+        m = re.search(r"applied to (\S+?):(\d+):\n    (.*) -> (.*)\n", src)
+        if not m or "Written by mutiny" not in src:
+            return None, ("names no mutant: it was not written or normalised by "
+                          "mutiny verify, so nothing says what it was proven against")
+        legacy = (m.group(1), int(m.group(2)), m.group(3), m.group(4))
+        path = legacy[0]
+    else:
+        path = mid.split(":", 1)[0]
+    try:
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            code = f.read()
+        found = [g for g in generate(code, path)
+                 if (g.id == mid if legacy is None else
+                     (g.path, g.line, g.original, g.mutated) == legacy)]
+    except (OSError, SyntaxError):
+        found = []
+    if not found and findings:
+        found = [g for g in load_findings(findings, root) if g.id == mid]
+    if len(found) == 1:
+        return found[0], ""
+    what = mid or "%s:%d %s -> %s" % legacy
+    if found:
+        return None, f"names no mutant: {what} matches {len(found)} mutants"
+    return None, (f"stale: {what} is not a mutant of the code as it is now "
+                  "(the code changed since the test was proven)")
 
 
 def extract_code(answer: str) -> str:
