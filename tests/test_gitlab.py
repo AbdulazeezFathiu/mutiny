@@ -341,6 +341,10 @@ def test_the_pipeline_reproves_committed_tests_before_anything_merges():
     merge = ci.split("\nauto-merge:\n", 1)[1].split("\n\n", 1)[0]
     assert "needs:" not in merge, "auto-merge must wait for every earlier stage"
     assert stages.index("test") < stages.index("plan")
+    # Secure on merge requests: the SAST and secret-detection templates skip
+    # MR pipelines unless this is set, and branch pipelines are dropped while
+    # a merge request is open.
+    assert 'AST_ENABLE_MR_PIPELINES: "true"' in ci.split("\nvariables:\n", 1)[1].split("\n\n", 1)[0]
     assert "stage: plan" in merge
     # The proven test committed in docs/demo, dropped into the shop, re-proves
     # from its header alone, which is what the job runs.

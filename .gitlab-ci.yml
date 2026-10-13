@@ -35,6 +35,10 @@ variables:
   PIP_CACHE_DIR: $CI_PROJECT_DIR/.cache/pip
   MUTINY_MIN_SCORE: "60"          # govern: merge requests below this fail
   MUTINY_MAX_REPAIRS: "5"
+  # Secure on merge requests: without this the SAST and secret-detection
+  # templates run only in branch pipelines, and this workflow drops branch
+  # pipelines while a merge request is open.
+  AST_ENABLE_MR_PIPELINES: "true"
   GCP_REGION: europe-west1
 
 default:
