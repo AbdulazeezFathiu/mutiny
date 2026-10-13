@@ -214,6 +214,55 @@ def test_a_module_constant_after_a_guard_is_not_a_guard():
     assert rep[10]["severity"] == "critical", rep[10]
     print("PASS a module constant is not a guard; the guard below it still is")
 
+def _flow():
+    """flows/mutiny.yml as {component: (prompt text, inputs, tools)}, read with
+    the standard library: just enough structure to cross-check the prompts,
+    which GitLab's schema validator does not do."""
+    text = open(os.path.join(ROOT, "flows", "mutiny.yml"), encoding="utf-8").read()
+    comps_text, prompts_text = text.split("\n  prompts:\n", 1)
+    comps, cur, in_tools = {}, None, False
+    for line in comps_text.splitlines():
+        st = line.strip()
+        if line.startswith("    - name: "):
+            cur = comps.setdefault(st.split(": ", 1)[1], {"inputs": set(), "tools": set()})
+            in_tools = False
+        elif cur is None:
+            continue
+        elif st.startswith("prompt_id: "):
+            cur["prompt"] = st.split(": ", 1)[1]
+        elif st.startswith("as: "):
+            cur["inputs"].add(st.split(": ", 1)[1])
+        elif st.endswith(":"):
+            in_tools = st == "toolset:"
+        elif in_tools and st.startswith("- "):
+            cur["tools"].add(st[2:])
+    prompts = {}
+    for block in ("\n" + prompts_text).split("\n    - prompt_id: ")[1:]:
+        prompts[block.split("\n", 1)[0].strip()] = block
+    return {n: (prompts[c["prompt"]], c["inputs"], c["tools"]) for n, c in comps.items()}
+
+
+def test_the_flow_prompts_match_their_components():
+    import re
+    flow = _flow()
+    assert set(flow) == {"hunt", "repair", "publish"}, set(flow)
+    every_tool = set().union(*(t for _, _, t in flow.values()))
+    for name, (prompt, inputs, tools) in flow.items():
+        used = set(re.findall(r"{{(\w+)}}", prompt))
+        assert used <= inputs, (name, used - inputs)
+        # A tool the prompt tells the agent to call must be in its toolset.
+        named = {t for t in every_tool | {"get_merge_request", "create_commit"}
+                 if re.search(rf"\b{t}\b", prompt)}
+        assert named <= tools, (name, named - tools)
+    for name in ("hunt", "repair"):
+        prompt = flow[name][0]
+        # run_command stops a command after 120 s unless told otherwise.
+        assert re.search(r"timeout \d{3,}", prompt), name
+    hunt = flow["hunt"][0]
+    assert "If get_merge_request fails" in hunt and "git branch --show-current" in hunt
+    print("PASS the flow's prompts use only their own inputs and tools, raise "
+          "run_command's timeout, and survive a get_merge_request 404")
+
 def test_repair_order_puts_guards_first():
     d = tree()
     from mutiny.mutate import generate
