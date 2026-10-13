@@ -57,6 +57,8 @@ include:
 
 suites:
   stage: test
+  before_script:
+    - command -v pgrep >/dev/null || (apt-get update -qq && apt-get install -y -qq procps >/dev/null)
   script:
     - python3 tests/test_units.py
     - python3 tests/test_semantic.py

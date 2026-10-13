@@ -83,8 +83,10 @@ On real libraries, with their own suites, unmodified, every survivor confirmed b
 |---|---|---|---|
 | python-slugify | 84% | 372 | 59 |
 | semver | 79% | 510 | 108 |
+| tabulate | 82% | 1,777 | 326 |
+| inflection | 91% | 345 | 31 |
 
-These are good suites, and the survivors are still real. Some of them are equivalent mutants, so the score is a floor, not a grade. [docs/CASE_STUDY.md](docs/CASE_STUDY.md) has the method.
+3,004 mutants, zero flaky verdicts. These are good suites, and the survivors are still real. Some are equivalent mutants, so the score is a floor, not a grade. On a merge request the cost is a function of the change, not the codebase: a median tabulate function has 6 mutants against 1,678 for the whole module. [docs/CASE_STUDY.md](docs/CASE_STUDY.md) has the method.
 
 **Can a 2B-parameter model on a CPU close the gaps?** That is the research question behind the [Gemma 4 study](docs/paper/OUTLINE.md): repeated runs over four libraries, with every draft logged and judged by execution. One of its findings shapes the design here: *a generated test that passes is not evidence that it tests anything.* See the study for the numbers.
 

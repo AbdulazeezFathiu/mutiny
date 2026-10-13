@@ -4,26 +4,33 @@ A mutation tester is easy to make look good on code chosen to make it look good.
 So this is Mutiny run against real, maintained, widely installed Python
 libraries, with their own suites, unmodified.
 
-Reproduce any row with:
+Reproduce every row with the study harness, which pins each library to a
+commit (`research/repos.json`):
 
 ```bash
-python3 -m mutiny <repo> --test "python -m pytest -q -x" --only "<pkg>/*.py" --workers 6
+python3 research/harness.py prepare && python3 research/harness.py mutate
 ```
 
 Every run used `confirm=2`, which re-runs each apparent survivor so a flaky
 suite cannot manufacture a finding. **Zero flaky verdicts in every run below.**
 
-## The numbers
+## The numbers (13 October 2026, pinned commits)
 
-| library | mutation score | killed | runnable | survived |
-|---|---|---|---|---|
-| python-slugify | **93%** | 194 | 209 | 15 |
-| tabulate | **82%** | 1,469 | 1,794 | 325 |
-| semver | **75%** | 401 | 534 | 133 |
+| library | commit | mutation score | killed | runnable | survived | wall time, 6 workers |
+|---|---|---|---|---|---|---|
+| python-slugify | `54d81f63df` | **84%** | 313 | 372 | 59 | 29 s |
+| semver | `84561d5526` | **79%** | 402 | 510 | 108 | 58 s |
+| tabulate | `268615a5c2` | **82%** | 1,451 | 1,777 | 326 | 19 min |
+| inflection | `88eefaacf7` | **91%** | 314 | 345 | 31 | 41 s |
 
-2,537 mutants. These are not bad suites. python-slugify's is genuinely good, and
+3,004 runnable mutants, 524 confirmed survivors. These are not bad suites, and
 saying so is the point: a tool that reports every library as a disaster is a
 tool nobody believes twice.
+
+The September run of the same tool on the then-current python-slugify scored
+93% over 209 mutants. Upstream has changed since, and 43 of today's 59
+survivors sit in two files, `_legacy.py` and the CLI entry point
+`__main__.py`: the score moved because the code did.
 
 ## What the survivors are actually made of
 
@@ -34,7 +41,7 @@ rather than counted.
 changing its behaviour, so no test can distinguish them, and reporting them as
 gaps in someone's tests is a lie.
 
-In slugify, three of the remaining survivors are comparison boundaries in the
+(This reading was done on the September run.) In slugify, three of the remaining survivors are comparison boundaries in the
 truncation logic. They look exactly like classic off-by-one findings. A search
 over 208 inputs per mutant, four phrases against every `max_length` from 0 to 25
 with `word_boundary` both ways, found **no input that distinguishes any of them

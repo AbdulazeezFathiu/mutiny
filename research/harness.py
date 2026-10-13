@@ -120,10 +120,15 @@ def episodes(a):
 
 def cmd_repair(a):
     os.makedirs(paths(a)["results"], exist_ok=True)
-    log = os.path.join(paths(a)["results"], f"{a.condition}.jsonl")
+    # One file per condition and shard, so parallel shards never interleave
+    # their (long) lines; analysis reads every *.jsonl in the directory.
+    shard_tag = a.shard.replace("/", "of")
+    log = os.path.join(paths(a)["results"], f"{a.condition}.{shard_tag}.jsonl")
     done = set()
-    if os.path.exists(log):
-        for line in open(log):
+    for name in os.listdir(paths(a)["results"]):
+        if not (name.startswith(a.condition + ".") and name.endswith(".jsonl")):
+            continue
+        for line in open(os.path.join(paths(a)["results"], name)):
             try:
                 e = json.loads(line)
                 done.add((e["repo"], e["mutant_id"], e["seed"]))
