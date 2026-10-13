@@ -9,7 +9,10 @@ so a run killed halfway picks up where it stopped.
   python3 research/harness.py repair  --seeds 0 1 2 [--condition full|nocontext]
   python3 research/harness.py analyze            tables, CIs and figures
 
-Configuration: `--runs DIR` (default ~/hack/mutiny-runs), `--python PATH` (the
+Configuration: `--runs DIR` (for `analyze` the default is research/episodes,
+the released runs, so `python3 research/harness.py analyze` regenerates
+docs/paper from them alone; every other step defaults to ~/hack/mutiny-runs so
+new runs never write into the released data), `--python PATH` (the
 interpreter the libraries' suites run under), and the model through the same
 MUTINY_LLM_* variables the tool uses. Each repair episode is one survivor, one
 seed, one condition, logged as one JSON line with every draft and its verdict.
@@ -189,7 +192,7 @@ def cmd_analyze(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["prepare", "mutate", "sample", "repair", "analyze"])
-    ap.add_argument("--runs", default=os.getenv("MUTINY_RUNS", "~/hack/mutiny-runs"))
+    ap.add_argument("--runs", default=os.getenv("MUTINY_RUNS"))
     ap.add_argument("--python", default=os.getenv("MUTINY_PYTHON", sys.executable))
     ap.add_argument("--repos", nargs="*", default=None)
     ap.add_argument("--workers", type=int, default=6)
@@ -203,6 +206,9 @@ def main():
     ap.add_argument("--max-tokens", type=int, default=1200)
     ap.add_argument("--shard", default="0/1")
     a = ap.parse_args()
+    if a.runs is None:
+        a.runs = (os.path.join(HERE, "episodes") if a.step == "analyze"
+                  else "~/hack/mutiny-runs")
     sys.path.insert(0, HERE)
     {"prepare": cmd_prepare, "mutate": cmd_mutate, "sample": cmd_sample,
      "repair": cmd_repair, "analyze": cmd_analyze}[a.step](a)

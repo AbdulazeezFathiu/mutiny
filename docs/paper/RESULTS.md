@@ -29,6 +29,15 @@ Draft outcomes by attempt (all libraries):
 
 Why drafts that passed on the original caught nothing: does not separate 56, no assertion 21, tests its own code 2
 
+Theatre rate split by whether any draft ever killed the survivor (killable is chosen by outcome, so treat it as optimistic):
+
+| survivors | mutants | green drafts that caught nothing | rate [95% CI] |
+|---|---|---|---|
+| killable | 5 | 4 of 15 | 27% [0%, 44%] |
+| never killed (may be equivalent) | 27 | 75 of 75 | 100% [100%, 100%] |
+
+Repaired, killable survivors only: 79% [67%, 93%].
+
 Repair rate by mutant kind: binop 22%, boolop 18%, compare 12%, constant 0%, return 28%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 79%.
 Mean attempts when repaired: 1.9090909090909092; mean tokens per episode: 8507.290322580646.
@@ -53,6 +62,15 @@ Draft outcomes by attempt (all libraries):
 
 Why drafts that passed on the original caught nothing: does not separate 18, no assertion 6
 
+Theatre rate split by whether any draft ever killed the survivor (killable is chosen by outcome, so treat it as optimistic):
+
+| survivors | mutants | green drafts that caught nothing | rate [95% CI] |
+|---|---|---|---|
+| killable | 5 | 1 of 4 | 25% [0%, 75%] |
+| never killed (may be equivalent) | 27 | 23 of 23 | 100% [100%, 100%] |
+
+Repaired, killable survivors only: 60% [20%, 100%].
+
 Repair rate by mutant kind: binop 0%, boolop 25%, compare 0%, constant 0%, return 33%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 60%.
 Mean attempts when repaired: 2.3333333333333335; mean tokens per episode: 8243.96875.
@@ -63,7 +81,7 @@ Mean attempts when repaired: 2.3333333333333335; mean tokens per episode: 8243.9
 |---|---|---|---|---|---|---|---|
 | inflection | 8 x 1 | 0% [0%, 0%] | 0% [0%, 0%] | 100% [100%, 100%] | 100% [100%, 100%] | 0% | 196.5 |
 | python-semver | 8 x 1 | 25% [0%, 62%] | 12% [0%, 38%] | 67% [0%, 100%] | 50% [0%, 100%] | 25% | 115.4 |
-| python-slugify | 8 x 1 | 12% [0%, 38%] | 0% [0%, 0%] | 83% [67%, 100%] | 75% [75%, 100%] | 12% | 128.2 |
+| python-slugify | 8 x 1 | 12% [0%, 38%] | 0% [0%, 0%] | 83% [33%, 100%] | 75% [25%, 100%] | 12% | 128.2 |
 | python-tabulate | 8 x 1 | 0% [0%, 0%] | 0% [0%, 0%] | 100% [100%, 100%] | 100% [100%, 100%] | 0% | 177.3 |
 | **all** | 32 x 1 | 9% [0%, 19%] | 3% [0%, 9%] | 90% [77%, 100%] | 84% [67%, 100%] | 9% | 147.0 |
 
@@ -76,6 +94,15 @@ Draft outcomes by attempt (all libraries):
 | 3 | 7 | 0 | 2 | 10 | 10 | 0 |
 
 Why drafts that passed on the original caught nothing: does not separate 19, no assertion 9
+
+Theatre rate split by whether any draft ever killed the survivor (killable is chosen by outcome, so treat it as optimistic):
+
+| survivors | mutants | green drafts that caught nothing | rate [95% CI] |
+|---|---|---|---|
+| killable | 5 | 2 of 5 | 40% [0%, 86%] |
+| never killed (may be equivalent) | 27 | 26 of 26 | 100% [100%, 100%] |
+
+Repaired, killable survivors only: 60% [20%, 100%].
 
 Repair rate by mutant kind: binop 33%, boolop 25%, compare 0%, constant 0%, return 17%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 60%.

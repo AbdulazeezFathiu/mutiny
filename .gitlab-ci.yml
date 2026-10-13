@@ -73,6 +73,7 @@ suites:
     - python3 tests/test_report.py
     - python3 tests/test_repair.py
     - python3 tests/test_gitlab.py
+    - python3 tests/test_research.py
 
 ground-truth:
   stage: test

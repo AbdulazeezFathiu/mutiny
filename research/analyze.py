@@ -15,6 +15,13 @@ Definitions, all from execution, none from a model's say-so:
                 check would accept, which test nothing the mutant changed
   killable      some draft, under any seed or condition, killed the mutant;
                 a lower bound on the mutants that are not equivalent
+
+The theatre rate over all survivors mixes two populations. On a survivor no
+draft ever killed, every green draft caught nothing by construction, and many
+of those survivors may be equivalent mutants no test can kill. So the theatre
+rate is also reported on killable survivors alone (the honest number) and on
+never-killed ones (the confounded one). Killable is chosen by outcome, so
+rates on it are optimistic; research/equivalence.json is the independent check.
 """
 import json
 import os
@@ -111,8 +118,15 @@ def boot(values_by_cluster, stat, n=2000, seed=7):
         pick = [rng.choice(keys) for _ in keys]
         vals = [v for k in pick for v in values_by_cluster[k]]
         sims.append(stat(vals))
-    sims.sort()
-    return point, sims[int(0.025 * n)], sims[int(0.975 * n) - 1]
+    # A resample of only clusters with no observations has no rate (NaN).
+    # Left in, NaN makes the sort order undefined, and Python 3.12 and 3.14
+    # gave different intervals from the same data. Percentiles are taken over
+    # the resamples that have a rate.
+    sims = sorted(x for x in sims if x == x)
+    if not sims:
+        return point, float("nan"), float("nan")
+    m = len(sims)
+    return point, sims[int(0.025 * m)], sims[int(0.975 * m) - 1]
 
 
 def rate(vals):
@@ -143,7 +157,14 @@ def summarise(eps):
         def theatre_vals(e):
             passing = [d for d in e["drafts"] if d["result"] in ("proven", "survived_mutant")]
             return [d["result"] == "survived_mutant" for d in passing]
-        th = boot({k: [x for e in v for x in theatre_vals(e)] for k, v in by_m.items()}, rate)
+        green = {k: [x for e in v for x in theatre_vals(e)] for k, v in by_m.items()}
+        th = boot(green, rate)
+        green_k = {k: v for k, v in green.items() if killable[k]}
+        green_nk = {k: v for k, v in green.items() if not killable[k]}
+        th_k = boot(green_k, rate)
+        th_nk = boot(green_nk, rate)
+        repaired_k = boot({k: v for k, v in per(lambda e: e["status"] == "killed").items()
+                           if killable[k]}, rate)
 
         def first_green(e):
             for d in e["drafts"]:
@@ -172,6 +193,12 @@ def summarise(eps):
         out[key] = {
             "episodes": len(es), "mutants": len(by_m), "seeds": len(seeds),
             "repaired": repaired, "first_try": first, "theatre": th,
+            "theatre_killable": th_k, "theatre_never_killed": th_nk,
+            "green_killable": [sum(sum(v) for v in green_k.values()),
+                               sum(len(v) for v in green_k.values())],
+            "green_never_killed": [sum(sum(v) for v in green_nk.values()),
+                                   sum(len(v) for v in green_nk.values())],
+            "repaired_killable": repaired_k,
             "weak_check_false_accept": weak,
             "per_seed": per_seed, "seed_mean": mean, "seed_sd": sd,
             "killable_lower_bound": kill_n,
@@ -231,6 +258,18 @@ def tables(summary, mutation, repos):
             lines += ["", "Why drafts that passed on the original caught nothing: " + (
                 ", ".join(f"{k} {v}" for k, v in sorted(tk.items(), key=lambda kv: -kv[1]))
                 or "none")]
+            gk, gn = alls["green_killable"], alls["green_never_killed"]
+            lines += ["", "Theatre rate split by whether any draft ever killed the "
+                      "survivor (killable is chosen by outcome, so treat it as "
+                      "optimistic):", "",
+                      "| survivors | mutants | green drafts that caught nothing | rate [95% CI] |",
+                      "|---|---|---|---|",
+                      f"| killable | {alls['killable_lower_bound']} | {gk[0]} of {gk[1]} | "
+                      f"{ci(alls['theatre_killable'])} |",
+                      f"| never killed (may be equivalent) | "
+                      f"{alls['mutants'] - alls['killable_lower_bound']} | {gn[0]} of {gn[1]} | "
+                      f"{ci(alls['theatre_never_killed'])} |",
+                      "", f"Repaired, killable survivors only: {ci(alls['repaired_killable'])}."]
             lines += ["", "Repair rate by mutant kind: " + ", ".join(
                 f"{k} {pct(v)}" for k, v in alls["by_kind"].items()),
                 f"Mutants killable by some draft (lower bound on non-equivalent): "
