@@ -36,6 +36,7 @@ import json
 import os
 import re
 import shlex
+import textwrap
 import time
 from dataclasses import asdict, dataclass, field
 
@@ -176,9 +177,17 @@ def wrap(body: str, test_rel: str, mutant: Mutant) -> str:
         f"        _sys.path.insert(0, _p)\n\n")
     footer = (
         "\n\nif __name__ == \"__main__\":\n"
+        "    import unittest as _ut\n"
         "    for _name, _fn in sorted(dict(globals()).items()):\n"
         "        if _name.startswith(\"test_\") and callable(_fn):\n"
         "            _fn()\n"
+        "    _cases = [_v for _v in dict(globals()).values() if isinstance(_v, type)\n"
+        "              and issubclass(_v, _ut.TestCase) and _v is not _ut.TestCase]\n"
+        "    if _cases:\n"
+        "        _r = _ut.TextTestRunner(verbosity=0).run(_ut.TestSuite(\n"
+        "            _ut.defaultTestLoader.loadTestsFromTestCase(_c) for _c in _cases))\n"
+        "        if not _r.wasSuccessful():\n"
+        "            raise AssertionError(\"unittest reported failures\")\n"
         "    print(\"ok\")\n")
     return header + body.strip("\n") + footer
 
@@ -187,11 +196,11 @@ def extract_code(answer: str) -> str:
     """The python block in an answer, or the answer if it is already code."""
     blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", answer, re.S)
     if blocks:
-        return max(blocks, key=len)
+        return textwrap.dedent(max(blocks, key=len))
     if "```" in answer:
         # An opened fence the model never closed, usually a reply cut off at
         # the token limit. Take what is after it and let the parser decide.
-        return answer.split("```", 1)[1].split("\n", 1)[-1]
+        return textwrap.dedent(answer.split("```", 1)[1].split("\n", 1)[-1])
     return answer
 
 
@@ -227,7 +236,10 @@ def vet(body: str) -> str | None:
     tests = [n for n in tree.body
              if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
              and n.name.startswith("test_")]
-    if not tests:
+    cases = [n for n in tree.body if isinstance(n, ast.ClassDef)
+             and any(isinstance(b, (ast.FunctionDef, ast.AsyncFunctionDef))
+                     and b.name.startswith("test") for b in n.body)]
+    if not tests and not cases:
         return "it defines no top-level function named test_..."
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
@@ -258,6 +270,60 @@ def enclosing_function(source: str, line: int):
         if n.lineno <= line <= (n.end_lineno or n.lineno):
             best = n                  # sorted by position, so innermost wins
     return best
+
+
+def importable(original: str, line: int) -> tuple:
+    """(top-level name to import, method name or None) for the code at `line`.
+
+    A method cannot be imported on its own; its class can. Knowing which is
+    the difference between a skeleton a small model can fill in and a test
+    that dies with NameError before it asserts anything.
+    """
+    try:
+        tree = ast.parse(original)
+    except SyntaxError:
+        return None, None
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) \
+                and node.lineno <= line <= (node.end_lineno or node.lineno):
+            if isinstance(node, ast.ClassDef):
+                for sub in node.body:
+                    if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                            and sub.lineno <= line <= (sub.end_lineno or sub.lineno):
+                        return node.name, sub.name
+            return node.name, None
+    return None, None
+
+
+def ensure_import(body: str, module: str, name: str | None) -> str:
+    """Import the code under test when the draft uses it without importing it.
+
+    The commonest way a small model's test fails is not a wrong assertion but
+    `NameError` on the very function it is testing. That is a slip with one
+    right answer, so it is fixed here rather than spent as an attempt.
+    """
+    if not name or not module or not re.search(rf"\b{re.escape(name)}\b", body):
+        return body
+    if re.search(rf"^\s*(from\s+\S+\s+)?import\b[^\n]*\b{re.escape(name)}\b", body, re.M):
+        return body
+    if re.search(rf"^\s*(def|class)\s+{re.escape(name)}\b", body, re.M):
+        return body
+    return f"from {module} import {name}\n" + body
+
+
+def skeleton(module: str, name: str | None, method: str | None) -> str:
+    if not name:
+        return (f"import {module}\n\n\ndef test_the_changed_behaviour():\n"
+                f"    result = ...  # call something in {module}\n"
+                f"    assert result == ...\n")
+    if method:
+        return (f"from {module} import {name}\n\n\n"
+                f"def test_{method.strip('_')}_<the case>():\n"
+                f"    obj = {name}(...)\n"
+                f"    assert obj.{method}(...) == ...  # the exact value, as written\n")
+    return (f"from {module} import {name}\n\n\n"
+            f"def test_{name.strip('_')}_<the case>():\n"
+            f"    assert {name}(...) == ...  # the exact value the code as written returns\n")
 
 
 def mutant_diff(original: str, mutant: Mutant, context: int = 2) -> str:
@@ -382,11 +448,14 @@ def build_prompt(root: str, mutant: Mutant, original: str, *,
     # The library's own package, not its tooling or examples.
     pkg = os.path.join(root, mutant.path.split("/")[0]) if "/" in mutant.path else root
     graph = callers(pkg, fn.name) if (context == "graph" and fn) else ""
-    parts = [f"Module: `{mod}` (file {mutant.path})."]
+    name, method = importable(original, mutant.line)
+    parts = ["Task: write ONE new unit test. Not a fix, and not a rewrite of the "
+             "function: a test that calls it.",
+             f"Module `{mod}`, file {mutant.path}."]
     if fn_src:
-        parts.append(f"The function as written:\n```python\n{fn_src}\n```")
-    parts.append("Your test suite still passes after this change, so nothing "
-                 f"tests it:\n```diff\n{mutant_diff(original, mutant)}```")
+        parts.append(f"The code as written:\n```python\n{fn_src}\n```")
+    parts.append("A change that the existing test suite does NOT catch today:\n"
+                 f"```diff\n{mutant_diff(original, mutant)}```")
     if mutant.kind == "semantic":
         parts.append(f"What the change does: {mutant.mutated}.")
     if excerpt:
@@ -396,20 +465,20 @@ def build_prompt(root: str, mutant: Mutant, original: str, *,
         parts.append("Functions in the library that call this one:\n"
                      f"```python\n{graph}\n```")
     parts.append(
-        "Write a new test that PASSES on the function as written and FAILS on "
-        "the changed version.\n"
+        "Your test must PASS on the code as written and FAIL on the changed "
+        "version.\n"
         "Rules:\n"
-        f"- Import what you need from `{mod}`, the way the existing tests do.\n"
-        "- The import path is already set up: do not touch sys.path.\n"
-        "- Top-level functions named test_..., plain `assert`, no classes, no "
-        "fixtures, no pytest. To check that something raises, use try/except "
-        "and assert inside it.\n"
-        "- Call the code and check the value it returns. Never read files, "
-        "never inspect source.\n"
         "- Pick an input that reaches the changed line and makes the two "
-        "versions return different results. Assert the exact result the "
-        "function as written returns.\n"
-        "Reply with one ```python block and nothing else.")
+        "versions behave differently. Work out what the code AS WRITTEN "
+        "returns for it, and assert exactly that.\n"
+        "- Plain functions named test_..., plain `assert`, no fixtures, no "
+        "pytest. To check that something raises, use try/except.\n"
+        "- The import path is already set up: do not touch sys.path. Never "
+        "read files or inspect source.\n"
+        "Fill in this skeleton:\n"
+        f"```python\n{skeleton(mod, name, method)}```\n"
+        "Reply with one ```python block containing the whole test file, and "
+        "nothing else.")
     return "\n\n".join(parts)
 
 
@@ -613,7 +682,9 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
         except ModelUnavailable as e:
             r.log.append(f"the model did not answer: {e}")
             break
-        body = strip_path_setup(extract_code(answer))
+        top, _ = importable(original, mutant.line)
+        body = ensure_import(strip_path_setup(extract_code(answer)),
+                             import_name(mutant.path), top)
         draft = {"attempt": attempt, "body": body, "result": None, "output": "",
                  "t": round(time.perf_counter() - t0, 2)}
         r.drafts.append(draft)
