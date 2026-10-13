@@ -144,11 +144,22 @@ def verify_main(argv) -> int:
         print(json.dumps({"proven": False, "why": "no such survivor, or its file "
                           "has changed since it was found"}))
         return 2
-    src = open(os.path.join(root, a.test_file), encoding="utf-8").read()
-    why = repair.vet(src.split("_sys.path.insert(0, _p)", 1)[-1])
+    path = os.path.join(root, a.test_file)
+    src = open(path, encoding="utf-8").read()
+    marker = "_sys.path.insert(0, _p)"
+    body = (src.split(marker, 1)[-1].split('\n\nif __name__ == "__main__":')[0]
+            if marker in src else repair.strip_path_setup(src))
+    why = repair.vet(body)
     if why:
         print(json.dumps({"proven": False, "why": f"rejected unread: {why}"}))
         return 1
+    if marker not in src:
+        # An agent's test, normalised in place: the header that makes it
+        # importable from anywhere and the runner that makes it a script. The
+        # file that is proven is the file that gets committed.
+        src = repair.wrap(body, a.test_file, m)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
     t = Target(root=root, test_command=data["test_command"], timeout=a.timeout)
     checker = repair.Checker(t, command=a.command)
     orig = [checker.run(a.test_file, src) for _ in range(2)]

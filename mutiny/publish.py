@@ -209,6 +209,17 @@ class GitLab(_Rest):
                         {"body": body})
         return out.get("id") if isinstance(out, dict) else None
 
+    def issue(self, title, body, labels="mutiny"):
+        """Plan: what the agent could not fix becomes work for a human."""
+        out = self.call("POST", f"/projects/{self.project}/issues",
+                        {"title": title, "description": body, "labels": labels})
+        return out.get("web_url") if isinstance(out, dict) else None
+
+    def auto_merge(self, number):
+        """Hands-off: merge when the pipeline that re-runs on the new tests passes."""
+        return self.call("PUT", f"/projects/{self.project}/merge_requests/{number}/merge",
+                         {"auto_merge": True, "should_remove_source_branch": True})
+
 
 class GitHub(_Rest):
     """Pull requests through the GitHub REST API."""

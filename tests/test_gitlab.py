@@ -1,0 +1,199 @@
+"""What GitLab and the board show: Code Quality, guards, badge, history, issue.
+
+Hermetic. The board is started in-process on port 0 against a data directory
+built here, and every route is fetched over real HTTP.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from mutiny import gitlab, repair                        # noqa: E402
+
+_ROOTS = []
+
+REFUNDS = '''\
+def can_refund(user, order, days):
+    if user.get("role") == "staff":
+        return True
+    if user.get("id") != order.get("customer_id"):
+        return False
+    return days <= 30
+
+
+def label(n):
+    return "token count: %d" % n
+'''
+
+FINDINGS = {
+    "target": None, "score": 0.63, "killed": 36, "survived": 3, "errored": 0,
+    "flaky": 0, "seconds": 4.2,
+    "survivors": [
+        {"id": "refunds.py:5:15:constant:False->True", "path": "refunds.py",
+         "line": 5, "col": 15, "kind": "constant", "original": "False",
+         "mutated": "True", "source": "...", "file_sha256": None},
+        {"id": "refunds.py:10:11:constant:'token count: %d'->''", "path": "refunds.py",
+         "line": 10, "col": 11, "kind": "constant", "original": "'token count: %d'",
+         "mutated": "''", "source": "...", "file_sha256": None},
+        {"id": "refunds.py:6:11:compare:<=-><", "path": "refunds.py", "line": 6,
+         "col": 11, "kind": "compare", "original": "<=", "mutated": "<",
+         "source": "...", "file_sha256": None},
+    ],
+}
+
+
+def tree():
+    d = tempfile.mkdtemp(prefix="mutiny-gl-")
+    _ROOTS.append(d)
+    with open(os.path.join(d, "refunds.py"), "w") as f:
+        f.write(REFUNDS)
+    return d
+
+
+def test_code_quality_has_one_located_finding_per_survivor():
+    d = tree()
+    rep = gitlab.codequality(FINDINGS, d)
+    assert len(rep) == 3
+    for r in rep:
+        assert set(r) >= {"description", "check_name", "fingerprint", "severity", "location"}
+        assert r["location"]["path"] == "refunds.py"
+        assert isinstance(r["location"]["lines"]["begin"], int)
+    assert len({r["fingerprint"] for r in rep}) == 3, "fingerprints must be unique"
+    print("PASS one Code Quality finding per survivor, each on its own line")
+
+
+def test_a_guard_nobody_tests_is_critical_and_a_help_string_is_not():
+    d = tree()
+    rep = {r["location"]["lines"]["begin"]: r for r in gitlab.codequality(FINDINGS, d)}
+    assert rep[5]["severity"] == "critical", rep[5]
+    assert rep[5]["check_name"].endswith("/security")
+    assert "guard" in rep[5]["description"].lower()
+    # "token" appears in the mutated string, but the function is a formatter.
+    assert rep[10]["severity"] == "minor", rep[10]
+    print("PASS survivors in permission code are critical; a string saying 'token' is not")
+
+
+def test_badge_colour_follows_the_score():
+    assert "#e05d44" in gitlab.badge(0.40)
+    assert "#4c1" in gitlab.badge(0.91)
+    assert "91%" in gitlab.badge(0.91)
+    assert "n/a" in gitlab.badge(None)
+    print("PASS the badge is red when weak, green when strong")
+
+
+def test_history_appends_and_notices_a_falling_score():
+    d = tempfile.mkdtemp(prefix="mutiny-hist-")
+    _ROOTS.append(d)
+    p = os.path.join(d, "h.json")
+    for s in (0.80, 0.82, 0.81):
+        gitlab.append_history({**FINDINGS, "score": s}, p, ref="r")
+    assert not gitlab.falling(json.load(open(p)))
+    hist = gitlab.append_history({**FINDINGS, "score": 0.70}, p, ref="bad")
+    assert len(hist) == 4 and gitlab.falling(hist)
+    print("PASS score history grows per pipeline and flags a 5-point drop")
+
+
+def test_issue_lists_what_the_agent_could_not_fix():
+    repairs = {"repairs": [
+        {"status": "not_repaired", "path": "refunds.py", "line": 6,
+         "original": "<=", "mutated": "<"},
+        {"status": "killed", "path": "refunds.py", "line": 5,
+         "original": "False", "mutated": "True"}]}
+    body = gitlab.issue_body(FINDINGS, repairs)
+    assert "refunds.py:6" in body and "refunds.py:5" not in body.split("Survivors by file")[0]
+    assert "equivalent" in body
+    print("PASS the issue carries only the survivors still needing a human")
+
+
+def _board(data):
+    sys.path.insert(0, os.path.join(ROOT, "deploy", "service"))
+    os.environ["MUTINY_BOARD_DATA"] = data
+    import importlib
+    import app
+    importlib.reload(app)
+    from http.server import ThreadingHTTPServer
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def test_the_board_serves_the_run_and_the_badge():
+    data = tempfile.mkdtemp(prefix="mutiny-board-")
+    _ROOTS.append(data)
+    json.dump({**FINDINGS, "survivors": []}, open(os.path.join(data, "latest.json"), "w"))
+    json.dump([{"score": 0.5, "ref": "a"}, {"score": 0.63, "ref": "b"}],
+              open(os.path.join(data, "history.json"), "w"))
+    json.dump({"repairs": [{"status": "killed", "path": "refunds.py", "line": 5,
+                            "original": "False", "mutated": "True",
+                            "test_path": "tests/test_mutiny_refunds_l5.py",
+                            "attempts": 1, "diff": "-return False\n+return True",
+                            "test_source": "def test_x():\n    assert 1",
+                            "evidence": {"mutant": {"output": "AssertionError"}}}]},
+              open(os.path.join(data, "repairs.json"), "w"))
+    srv, base = _board(data)
+    try:
+        home = urllib.request.urlopen(base + "/").read().decode()
+        assert "63%" in home and "tests/test_mutiny_refunds_l5.py" in home
+        assert "run, not read" in home and "<svg" in home
+        badge = urllib.request.urlopen(base + "/badge.svg")
+        assert badge.headers["Content-Type"] == "image/svg+xml"
+        assert b"63%" in badge.read()
+        assert urllib.request.urlopen(base + "/healthz").read() == b"ok"
+        hist = json.load(urllib.request.urlopen(base + "/api/history.json"))
+        assert [h["score"] for h in hist] == [0.5, 0.63]
+        try:
+            urllib.request.urlopen(base + "/report")
+            raise AssertionError("a missing report was served")
+        except urllib.error.HTTPError as e:
+            assert e.code == 404
+    finally:
+        srv.shutdown()
+    print("PASS the board serves the score, the proven tests, history and a badge")
+
+
+def test_stage_bakes_a_run_into_a_deployable_context():
+    d = tree()
+    f = os.path.join(d, "findings.json")
+    json.dump({**FINDINGS, "target": d}, open(f, "w"))
+    env = {**os.environ, "CI_COMMIT_SHORT_SHA": "abc1234"}
+    env.pop("MUTINY_BOARD_URL", None)
+    out = subprocess.run(["bash", os.path.join(ROOT, "deploy", "gcp", "stage.sh"), f],
+                         capture_output=True, text=True, env=env)
+    assert out.returncode == 0, out.stderr
+    stage = out.stdout.strip().splitlines()[-1]
+    _ROOTS.append(stage)
+    for p in ("app.py", "Dockerfile", "mutiny/gitlab.py", "data/latest.json",
+              "data/history.json", "data/meta.json"):
+        assert os.path.exists(os.path.join(stage, p)), p
+    latest = json.load(open(os.path.join(stage, "data", "latest.json")))
+    assert all("source" not in s for s in latest["survivors"]), "source leaked"
+    hist = json.load(open(os.path.join(stage, "data", "history.json")))
+    assert hist[-1]["ref"] == "abc1234"
+    print("PASS deploy staging bakes the run in and strips the source")
+
+
+def test_repair_order_puts_guards_first():
+    d = tree()
+    from mutiny.mutate import generate
+    ms = generate(REFUNDS, "refunds.py")
+    first = repair.order(ms, d)[0]
+    assert first.line <= 6, (first.line, first.kind)
+    print("PASS the repair agent spends the model on guard code first")
+
+
+if __name__ == "__main__":
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    try:
+        for fn in fns:
+            fn()
+    finally:
+        for d in _ROOTS:
+            shutil.rmtree(d, ignore_errors=True)
+    print(f"\nall green ({len(fns)} tests)")

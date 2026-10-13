@@ -16,9 +16,14 @@ import subprocess
 
 
 def changed_lines(root: str, base: str) -> dict:
-    """{path: set(line numbers)} added or modified since `base`, Python only."""
+    """{path: set(line numbers)} added or modified since `base`, Python only.
+
+    `--relative` makes the paths relative to `root` and drops changes outside
+    it, so a target in a subdirectory of the repository (examples/shop) is
+    scoped to its own files under the names the engine uses for them.
+    """
     out = subprocess.run(
-        ["git", "-C", root, "diff", "--unified=0", "--no-color",
+        ["git", "-C", root, "diff", "--relative", "--unified=0", "--no-color",
          "--diff-filter=AM", f"{base}", "--", "*.py"],
         capture_output=True, text=True, check=True).stdout
     return parse_diff(out)

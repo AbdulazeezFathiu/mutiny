@@ -329,11 +329,13 @@ def existing_tests(root: str, rel: str, fn_name: str | None, limit: int = 2400) 
     return text[:limit]
 
 
-def build_prompt(root: str, mutant: Mutant, original: str) -> str:
+def build_prompt(root: str, mutant: Mutant, original: str, *,
+                 context: bool = True) -> str:
+    """`context=False` leaves out the existing tests; an ablation, not a mode."""
     fn = enclosing_function(original, mutant.line)
     fn_src = ast.get_source_segment(original, fn) if fn else None
     mod = import_name(mutant.path)
-    excerpt = existing_tests(root, mutant.path, fn.name if fn else None)
+    excerpt = existing_tests(root, mutant.path, fn.name if fn else None) if context else ""
     parts = [f"Module: `{mod}` (file {mutant.path})."]
     if fn_src:
         parts.append(f"The function as written:\n```python\n{fn_src}\n```")
@@ -504,14 +506,21 @@ class RepairRun:
 
 
 class TestWriter:
-    """Drafts tests through any OpenAI-compatible endpoint."""
+    """Drafts tests through any OpenAI-compatible endpoint.
+
+    `seed` is passed through to servers that honour it (llama.cpp, vLLM,
+    Ollama, OpenAI), which is what makes repeated runs of an experiment
+    repeatable rather than merely repeated.
+    """
 
     def __init__(self, endpoint: ChatEndpoint, max_tokens: int = 1200,
-                 temperature: float = 0.2):
+                 temperature: float = 0.2, seed: int | None = None):
         self.endpoint = endpoint
         self.max_tokens = max_tokens
         self.temperature = temperature
+        self.seed = seed
         self.calls = 0
+        self.tokens = {"prompt": 0, "completion": 0}
 
     @property
     def model(self) -> str:
@@ -519,8 +528,13 @@ class TestWriter:
 
     def draft(self, messages: list) -> str:
         self.calls += 1
-        return self.endpoint.chat(messages, temperature=self.temperature,
-                                  max_tokens=self.max_tokens)
+        out = self.endpoint.chat(
+            messages, temperature=self.temperature, max_tokens=self.max_tokens,
+            extra={"seed": self.seed} if self.seed is not None else None)
+        u = getattr(self.endpoint, "last_usage", None) or {}
+        self.tokens["prompt"] += int(u.get("prompt_tokens") or 0)
+        self.tokens["completion"] += int(u.get("completion_tokens") or 0)
+        return out
 
 
 def writer_from_env(timeout: float = 300.0) -> TestWriter | None:
@@ -531,7 +545,7 @@ def writer_from_env(timeout: float = 300.0) -> TestWriter | None:
 
 
 def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
-               attempts: int = 3, confirm: int = 1) -> Repair:
+               attempts: int = 3, confirm: int = 1, context: bool = True) -> Repair:
     t0 = time.perf_counter()
     original = open(os.path.join(target.root, mutant.path), encoding="utf-8").read()
     test_rel = test_path_for(mutant, target.root)
@@ -540,7 +554,8 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
                mutated=mutant.mutated, status="not_repaired",
                test_path=test_rel, diff=mutant_diff(original, mutant))
     messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": build_prompt(target.root, mutant, original)}]
+                {"role": "user", "content": build_prompt(target.root, mutant, original,
+                                                          context=context)}]
 
     for attempt in range(1, attempts + 1):
         r.attempts = attempt
@@ -550,7 +565,8 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
             r.log.append(f"the model did not answer: {e}")
             break
         body = strip_path_setup(extract_code(answer))
-        draft = {"attempt": attempt, "body": body, "result": None, "output": ""}
+        draft = {"attempt": attempt, "body": body, "result": None, "output": "",
+                 "t": round(time.perf_counter() - t0, 2)}
         r.drafts.append(draft)
         messages.append({"role": "assistant", "content": f"```python\n{body.strip()}\n```"})
 
@@ -616,8 +632,25 @@ def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
     return r
 
 
-def order(mutants: list) -> list:
-    return sorted(mutants, key=lambda m: (PRIORITY.get(m.kind, 9), m.path, m.line))
+def order(mutants: list, root: str | None = None) -> list:
+    """Guards first, then by kind. A survivor in a permission or validation
+    check is a vulnerability that has not happened yet, so it gets the model
+    before a constant nudged by one does."""
+    from .gitlab import security_relevant
+    sources = {}
+
+    def guard(m):
+        if root is None:
+            return 1
+        if m.path not in sources:
+            try:
+                sources[m.path] = open(os.path.join(root, m.path), encoding="utf-8").read()
+            except OSError:
+                sources[m.path] = None
+        return 0 if security_relevant({"path": m.path, "line": m.line},
+                                      sources[m.path]) else 1
+    return sorted(mutants, key=lambda m: (guard(m), PRIORITY.get(m.kind, 9),
+                                          m.path, m.line))
 
 
 def repair_all(mutants: list, target: Target, writer, *, checker: Checker | None = None,
@@ -633,7 +666,7 @@ def repair_all(mutants: list, target: Target, writer, *, checker: Checker | None
     t0 = time.perf_counter()
     checker = checker or Checker(target)
     run = RepairRun(model=getattr(writer, "model", "?"))
-    pending = order(mutants)
+    pending = order(mutants, target.root)
     done_ids = set()
     attempted = 0
     for m in pending:

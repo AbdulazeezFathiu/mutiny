@@ -282,7 +282,8 @@ class ChatEndpoint:
         return max(0.0, min(asked, self.max_backoff))
 
     def chat(self, messages: list, *, json_mode: bool = False,
-             temperature: float | None = None, max_tokens: int | None = None) -> str:
+             temperature: float | None = None, max_tokens: int | None = None,
+             extra: dict | None = None) -> str:
         """Send one conversation, return the text of the answer.
 
         The same refusal and empty-answer handling as the mutator: an answer
@@ -300,7 +301,9 @@ class ChatEndpoint:
             payload["response_format"] = {"type": "json_object"}
         if max_tokens:
             payload["max_tokens"] = max_tokens
+        payload.update(extra or {})
         body = self._post(payload)
+        self.last_usage = body.get("usage") if isinstance(body, dict) else None
         try:
             message = body["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:

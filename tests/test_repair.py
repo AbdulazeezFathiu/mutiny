@@ -548,6 +548,55 @@ def test_fail_under_gates_the_pipeline():
     print("PASS --fail-under turns a weak score into a failing job")
 
 
+def test_verify_normalises_an_agents_raw_test_file_in_place():
+    """A Duo or Claude agent writes a bare pytest file, often with its own
+    sys.path line. verify strips that, adds the header and runner, proves the
+    result, and leaves the proven version on disk to be committed."""
+    t = repo()
+    rep = engine.run(t, workers=2)
+    fpath = os.path.join(t.root, "findings.json")
+    repair.dump_findings(rep, t, fpath)
+    idx = next(i for i, v in enumerate(rep.survived) if ":compare:>=->>" in v.mutant.id)
+    raw = ("import os, sys\nsys.path.insert(0, os.path.dirname(os.path.dirname("
+           "os.path.abspath(__file__))))\n" + GOOD)
+    path = os.path.join(t.root, "tests", "test_agent_raw.py")
+    with open(path, "w") as f:
+        f.write(raw)
+    import contextlib
+    import io
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = main(["verify", t.root, "--findings", fpath, "--mutant", str(idx),
+                     "--test-file", "tests/test_agent_raw.py"])
+    assert code == 0, out.getvalue()
+    after = open(path).read()
+    assert "Written by mutiny's repair agent" in after
+    assert after.count("__file__") == 1, "the agent's own path line survived"
+    print("PASS verify proves an agent's raw test and normalises the file it proved")
+
+
+def test_scope_in_a_subdirectory_target_uses_its_own_paths():
+    outer = tempfile.mkdtemp(prefix="mutiny-outer-")
+    _ROOTS.append(outer)
+    t = repo()
+    sub = os.path.join(outer, "examples", "shop")
+    shutil.copytree(t.root, sub)
+    git = ["git", "-C", outer, "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    with open(os.path.join(outer, "top.py"), "w") as f:
+        f.write("def f():\n    return 1\n")
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-qm", "base"], check=True)
+    with open(os.path.join(sub, "pricing.py"), "w") as f:
+        f.write(SOURCE.replace("return 15", "return 16"))
+    with open(os.path.join(outer, "top.py"), "w") as f:
+        f.write("def f():\n    return 2\n")
+    subprocess.run(git + ["commit", "-qam", "change"], check=True)
+    changed = scope.changed_lines(sub, "HEAD~1")
+    assert changed == {"pricing.py": {10}}, changed
+    print("PASS --diff-base on examples/shop sees shop's paths and nothing outside it")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:
