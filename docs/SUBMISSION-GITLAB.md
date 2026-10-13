@@ -177,18 +177,20 @@ Method: Software Carbon Intensity, SCI = (E x I) + M per R, with R = one merge
 request. The functional unit cost is dominated by suite runs, one per mutant.
 
 - **Diff scoping** mutates only the functions a merge request touched. Measured
-  on tabulate (1,780 mutants for the whole package): a one-function change
-  produces **(fill: mutant count for one function from docs/paper/sci.md)**
-  mutants, a **(fill)**x reduction in suite runs per merge request.
+  on tabulate: the whole module has 1,678 mutants; a median function has 6, so
+  a one-function merge request runs **280x fewer** suites (45x at the 90th
+  percentile). Estimated SCI: about 2 g CO2e for a whole-package run, about
+  0.007 g for a median scoped run (assumptions and arithmetic in
+  `docs/CARBON.md`).
 - **Kill-first ordering.** Runs stop at the first failing test (`-x`), and
   killed mutants are not re-run; only survivors are confirmed.
 - **Sweep.** One proven test is tried on the other survivors in its file before
   the model is asked again (in the demo, one test killed five survivors).
-- **Small model on CPU.** The repair agent runs on a 2B-class model, measured
-  at (fill) seconds and (fill) tokens per repaired survivor in the study.
-- E from measured CPU-seconds x a published per-core power figure; I from the
-  region's grid intensity (Cloud Run region chosen from Google's low-carbon
-  list, e.g. europe-west1). State all assumptions next to the number.
+- **Small model on CPU.** The repair agent runs on a 2B-class model with no
+  GPU; seconds and tokens per episode are measured in `docs/paper/RESULTS.md`.
+- E from measured CPU-seconds x 7 W per busy core (stated assumption); I =
+  150 gCO2e/kWh for europe-west1 (stated assumption; replace with the hour's
+  Electricity Maps figure).
 
 ---
 
@@ -239,5 +241,5 @@ Record with a real person's voice (Subomi), not TTS.
 - [ ] Original project URL public (the GitHub repo is private today)
 - [ ] Demo merge request run end to end at least twice, for pipeline history
 - [ ] Video recorded, under 3:00, public or unlisted on YouTube
-- [ ] Fill the carbon numbers; opt in to the Environmental prize on the form
+- [ ] Check the carbon assumptions in docs/CARBON.md; opt in to the Environmental prize on the form
 - [ ] Select stages on the form (they "will be validated")
