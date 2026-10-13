@@ -329,13 +329,59 @@ def existing_tests(root: str, rel: str, fn_name: str | None, limit: int = 2400) 
     return text[:limit]
 
 
+def callers(root: str, fn_name: str, limit: int = 2, chars: int = 1400) -> str:
+    """Source of up to `limit` functions in the library that call `fn_name`.
+
+    The one-hop in-neighbourhood of the function in the library's call graph,
+    built from the AST: a call by bare name or as an attribute counts as an
+    edge. Used by the `graph` study condition, as an alternative to existing
+    tests for showing the model how the code is used.
+    """
+    found = []
+    for base, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in (".git", ".venv", "venv", "node_modules",
+                                                      "__pycache__", "tests", "test", "docs"))
+        for f in sorted(files):
+            if not f.endswith(".py") or f.startswith("test"):
+                continue
+            p = os.path.join(base, f)
+            try:
+                text = open(p, encoding="utf-8").read()
+                tree = ast.parse(text)
+            except (OSError, UnicodeDecodeError, SyntaxError):
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) \
+                        or node.name == fn_name:
+                    continue
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Call) and (
+                            (isinstance(sub.func, ast.Name) and sub.func.id == fn_name) or
+                            (isinstance(sub.func, ast.Attribute) and sub.func.attr == fn_name)):
+                        seg = ast.get_source_segment(text, node) or ""
+                        found.append((len(seg), seg))
+                        break
+    found.sort()                                  # the shortest callers read best
+    return "\n\n".join(seg[:chars] for _, seg in found[:limit])
+
+
 def build_prompt(root: str, mutant: Mutant, original: str, *,
-                 context: bool = True) -> str:
-    """`context=False` leaves out the existing tests; an ablation, not a mode."""
+                 context="tests") -> str:
+    """`context`: "tests" (default) shows how existing tests call the module,
+    "graph" shows the functions that call this one, "none" shows neither.
+    The last two are study conditions, not modes anybody should run."""
+    if context is True:
+        context = "tests"
+    elif context is False:
+        context = "none"
     fn = enclosing_function(original, mutant.line)
     fn_src = ast.get_source_segment(original, fn) if fn else None
     mod = import_name(mutant.path)
-    excerpt = existing_tests(root, mutant.path, fn.name if fn else None) if context else ""
+    excerpt = (existing_tests(root, mutant.path, fn.name if fn else None)
+               if context == "tests" else "")
+    # The library's own package, not its tooling or examples.
+    pkg = os.path.join(root, mutant.path.split("/")[0]) if "/" in mutant.path else root
+    graph = callers(pkg, fn.name) if (context == "graph" and fn) else ""
     parts = [f"Module: `{mod}` (file {mutant.path})."]
     if fn_src:
         parts.append(f"The function as written:\n```python\n{fn_src}\n```")
@@ -346,6 +392,9 @@ def build_prompt(root: str, mutant: Mutant, original: str, *,
     if excerpt:
         parts.append("How the existing tests call this module:\n"
                      f"```python\n{excerpt}\n```")
+    if graph:
+        parts.append("Functions in the library that call this one:\n"
+                     f"```python\n{graph}\n```")
     parts.append(
         "Write a new test that PASSES on the function as written and FAILS on "
         "the changed version.\n"
@@ -545,7 +594,7 @@ def writer_from_env(timeout: float = 300.0) -> TestWriter | None:
 
 
 def repair_one(mutant: Mutant, target: Target, writer, checker: Checker, *,
-               attempts: int = 3, confirm: int = 1, context: bool = True) -> Repair:
+               attempts: int = 3, confirm: int = 1, context="tests") -> Repair:
     t0 = time.perf_counter()
     original = open(os.path.join(target.root, mutant.path), encoding="utf-8").read()
     test_rel = test_path_for(mutant, target.root)

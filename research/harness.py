@@ -151,7 +151,8 @@ def cmd_repair(a):
         checker = repair.Checker(t, command=f"{a.python} {{file}}", timeout=60)
         t0 = time.time()
         r = repair.repair_one(m, t, writer, checker, attempts=a.attempts,
-                              confirm=1, context=(a.condition != "nocontext"))
+                              confirm=1, context={"full": "tests", "nocontext": "none",
+                                                  "graph": "graph"}[a.condition])
         rec = {"repo": name, "mutant_id": mid, "kind": m.kind, "seed": seed,
                "condition": a.condition, "model": writer.model,
                "temperature": a.temperature, "status": r.status,
@@ -183,7 +184,7 @@ def main():
     ap.add_argument("--n", type=int, default=15)
     ap.add_argument("--sample-seed", type=int, default=2026)
     ap.add_argument("--seeds", type=int, nargs="*", default=[0, 1, 2])
-    ap.add_argument("--condition", default="full", choices=["full", "nocontext"])
+    ap.add_argument("--condition", default="full", choices=["full", "nocontext", "graph"])
     ap.add_argument("--attempts", type=int, default=3)
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--max-tokens", type=int, default=1200)

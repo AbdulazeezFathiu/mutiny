@@ -597,6 +597,22 @@ def test_scope_in_a_subdirectory_target_uses_its_own_paths():
     print("PASS --diff-base on examples/shop sees shop's paths and nothing outside it")
 
 
+def test_graph_context_shows_the_callers_and_only_them():
+    t = repo()
+    with open(os.path.join(t.root, "checkout.py"), "w") as f:
+        f.write("from pricing import discount\n\n\ndef pay(total, member):\n"
+                "    return discount(total, member) + 1\n\n\ndef unrelated():\n"
+                "    return 0\n")
+    m = boundary_mutant(t)
+    p = repair.build_prompt(t.root, m, SOURCE, context="graph")
+    assert "Functions in the library that call this one" in p
+    assert "def pay" in p and "def unrelated" not in p
+    assert "How the existing tests" not in p
+    none = repair.build_prompt(t.root, m, SOURCE, context="none")
+    assert "def pay" not in none and "How the existing tests" not in none
+    print("PASS the graph condition shows the call-graph in-neighbours, nothing else")
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     try:
