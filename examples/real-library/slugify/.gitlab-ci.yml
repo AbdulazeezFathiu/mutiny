@@ -1,0 +1,50 @@
+# Drop-in pipeline for a GitLab import of python-slugify (MIT), pinned at
+# 54d81f63dfe1e5a35a726d212ee9f4fd5e2b3233. Copied in by
+# docs/REAL-LIBRARY.md. MUTINY_GIT is the mutiny project on GitLab.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+variables:
+  MUTINY_GIT: "git+https://gitlab.com/CHANGE-ME/mutiny.git@main"
+  MUTINY_MIN_SCORE: "60"
+
+default:
+  image: python:3.12
+  before_script:
+    - pip install -q -e . pytest "$MUTINY_GIT"
+
+tests:
+  stage: test
+  script:
+    - python3 -m pytest -q -p no:cacheprovider
+
+mutiny:reverify:
+  stage: test
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - python3 -m mutiny reverify . --allow-stale
+
+mutiny:mr:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - >
+      python3 -m mutiny . --test "python3 -m pytest -q -x -p no:cacheprovider"
+      --only "slugify/*.py" --no-docker --workers 4
+      --diff-base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      --json mutiny-findings.json --fail-under "$MUTINY_MIN_SCORE"
+  after_script:
+    - test -f mutiny-findings.json && python3 -m mutiny.gitlab codequality mutiny-findings.json gl-code-quality.json . || echo "[]" > gl-code-quality.json
+  artifacts:
+    when: always
+    paths: [mutiny-findings.json]
+    reports:
+      codequality: gl-code-quality.json

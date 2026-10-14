@@ -1,0 +1,6 @@
+# Execution environment for the mutiny Duo flow in the python-slugify import.
+image: python:3.12
+setup_script:
+  - pip install --quiet -e . pytest "git+https://gitlab.com/CHANGE-ME/mutiny.git@main"
+network_policy:
+  include_recommended_allowed: true
