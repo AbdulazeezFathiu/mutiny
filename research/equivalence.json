@@ -1,0 +1,255 @@
+{
+ "about": "Equivalence audit of the 27 study survivors that no Gemma draft ever killed (research/episodes). killable: a test passes twice on the original and fails twice on the mutant (mutiny verify, re-run independently on 13 Oct 2026). needs_setup: the kill needs a stub of an optional dependency, a module-level setting changed, or a private rule-registration helper; in the library's default configuration through its public calls those mutants behave like the original. equivalent: an argument that no input separates them, plus randomized differential checks for several. Tests were written by an AI coding agent (Claude), not by the model under study. To re-run a test, copy it into <repo>/tests_eq/ of the pinned checkout and run python3 -m mutiny verify.",
+ "counts": {
+  "killable": 21,
+  "killable_without_setup": 11,
+  "killable_with_setup": 10,
+  "equivalent": 6,
+  "unknown": 0
+ },
+ "mutants": [
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:106:23:constant:0->1",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "registers a new irregular rule through the private inflection._irregular",
+   "test": "research/equivalence/inflection/test_eq_1.py",
+   "reason": "Only reachable through the private helper _irregular: no public-API input separates them, because every rule pair the mutant swaps in the built-in lists matches disjoint word endings. After _irregular('ombies','oxen'), pluralize('zombies') returns 'zoxen' on the original; on the mutant the new singular rule lands behind the older (z)ombies$ rule, so it returns 'zombies'."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:110:23:constant:0->-1",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/inflection/test_eq_2.py",
+   "reason": "Uses the public API: pluralize('HUMANS') returns 'Humans' on the original because the irregular rule '(?i)(h)umans$' -> '\\1umans' comes first. On the mutant that rule is moved to just before the catch-all, so the generic '(?i)s$' rule matches first and returns 'HUMANs' (the same happens for 'MOVES')."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:119:23:constant:0->-1",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "registers a new irregular rule through the private inflection._irregular",
+   "test": "research/equivalence/inflection/test_eq_3.py",
+   "reason": "Only reachable through the private helper _irregular: for the built-in cow/kine entry, no built-in rule matches a word ending in 'Cow', so public calls behave the same. After _irregular('bus','cars'), pluralize('Bus') returns 'Cars' on the original; on the mutant the default '(?i)(bu)s$' rule matches first and returns 'Buses'."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:133:23:constant:0->-1",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "registers a new irregular rule through the private inflection._irregular",
+   "test": "research/equivalence/inflection/test_eq_4.py",
+   "reason": "Only reachable through the private helper _irregular: for the built-in cow/kine entry, no other built-in rule matches a word ending in 'kine', so public calls behave the same. After _irregular('foo','quiz'), pluralize('quiz') returns 'quiz' on the original; on the mutant the default (quiz)$ rule matches first and returns 'quizzes'."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:141:25:constant:0->1",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "registers a new irregular rule through the private inflection._irregular",
+   "test": "research/equivalence/inflection/test_eq_5.py",
+   "reason": "Only reachable through the private helper _irregular: for cow/kine, the swapped rules K... and k... are case-sensitive and never match the same word. With a plural whose first character has no case, _irregular('abc','1xyz') creates two rules with identical patterns. singularize('1xyz') then returns 'abc' on the original and 'Abc' on the mutant."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:309:8:return:the value->None",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "empties the public inflection.PLURALS rule list (restored after)",
+   "test": "research/equivalence/inflection/test_eq_6.py",
+   "reason": "The fallback return is unreachable with the default rules, because the final '$' rule matches every word. It can be reached by emptying the public module list inflection.PLURALS (the library's own tests change UNCOUNTABLES the same way): pluralize('cat') then returns 'cat' on the original and None on the mutant."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:377:34:constant:1->0",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "In the pattern r\"\\b('?\\w)\", group 1 spans the entire match, so match.group(1) and match.group(0) are always the same string. capitalize() therefore gets identical input for every word."
+  },
+  {
+   "repo": "inflection",
+   "mutant_id": "inflection/__init__.py:63:23:constant:'\\\\1eries'->''",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/inflection/test_eq_8.py",
+   "reason": "Uses the public API: 'miniseries' does not match the uncountable check \\b(series)\\Z, because there is no word boundary inside the word. singularize('miniseries') therefore reaches the (s)eries$ rule, which returns 'miniseries' on the original and 'mini' on the mutant."
+  },
+  {
+   "repo": "python-semver",
+   "mutant_id": "src/semver/__main__.py:21:7:compare:==->!=",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-semver/test_eq_1.py",
+   "reason": "When semver.__main__ is imported as part of the package, __package__ is 'semver'. The mutant then prepends the src dir to sys.path, so calling main(['compare','1.0.0','2.0.0']) and asserting that sys.path is unchanged kills it."
+  },
+  {
+   "repo": "python-semver",
+   "mutant_id": "src/semver/_deprecated.py:66:12:boolop:or->and",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-semver/test_eq_2.py",
+   "reason": "With replace set, 'replace and f' gives the function's qualname instead of the replace string. So semver.parse_version_info('1.2.3') warns \"Use 'parse_version_info' instead.\" rather than \"Use 'semver.version.Version.parse' instead.\""
+  },
+  {
+   "repo": "python-semver",
+   "mutant_id": "src/semver/version.py:181:31:constant:' is not a valid '->''",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-semver/test_eq_3.py",
+   "reason": "Version(1,2,3).bump_build('a..b') raises ValueError. The original message starts with \"'a..b' is not a valid build token.\" but the mutant's starts with \"'a..b'build token.\""
+  },
+  {
+   "repo": "python-semver",
+   "mutant_id": "src/semver/version.py:190:27:constant:0->-1",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "prerelease_key is only used inside _nat_cmp. The middle element is the same constant (0 or -1) for every non-numeric identifier, so comparing two of those still comes down to the identifier string. Comparing one against a numeric key (0, len, s) is settled by the first element, so the sign of every comparison is unchanged (a 20k-pair randomized check matched exactly)."
+  },
+  {
+   "repo": "python-semver",
+   "mutant_id": "src/semver/version.py:744:16:return:the value->None",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "stubs the optional fast_semver_rs_backend module in sys.modules",
+   "test": "research/equivalence/python-semver/test_eq_5.py",
+   "reason": "The optional fast_semver_rs_backend module is not installed, so this branch cannot run in the default environment. A test that puts a stub module with parse_parts into sys.modules before importing semver reaches the branch, and Version.parse('1.2.3') then returns None on the mutant instead of a Version. Caveat: this is killable only with a stubbed optional dependency; without the backend the mutant cannot be told apart from the original."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/__main__.py:26:29:constant:'Output string length, 0 for no limit'->''",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-slugify/test_eq_1.py",
+   "reason": "The --max-length help text appears in the `--help` output, which the test captures from parse_args(['slugify','--help'])."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/_legacy.py:116:22:constant:True->False",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-slugify/test_eq_2.py",
+   "reason": "The public slugify always passes lowercase explicitly, so this default is only observable by calling slugify._legacy.slugify directly: 'Hello World' gives 'hello-world' on the original and 'Hello-World' on the mutant."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/_legacy.py:159:7:compare:>->>=",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-slugify/test_eq_3.py",
+   "reason": "With max_length=-1 the mutant calls smart_truncate, which slices off the last char ('hello-worl'). With max_length=0 the mutant strips dashes that a post-stage replacement introduced."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/_legacy.py:64:59:constant:'anyascii'->''",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "stubs the optional anyascii module in sys.modules",
+   "test": "research/equivalence/python-slugify/test_eq_4.py",
+   "reason": "anyascii is not installed in this venv, so the kill relies on a stub 'anyascii' module put in sys.modules: the mutant calls module.unidecode instead of module.anyascii, which raises AttributeError. Without the stub or the real package, backend='anyascii' raises ModuleNotFoundError either way, so treat it as equivalent_here if stubbing is disallowed."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/_legacy.py:93:15:compare:<-><=",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "The only change is when next_len == max_length: the mutant appends word+separator and keeps looping instead of appending word and breaking. Every later nonempty word then overflows (next_len > max_length), so it is skipped or save_order breaks, and the final .strip(separator) removes the extra separator, giving identical output (300k randomized differential cases agreed). This holds for int/float max_length; only a pathological int subclass with inconsistent comparison operators could tell them apart."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/slugify.py:110:33:binop:-->+",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-slugify/test_eq_6.py",
+   "reason": "On the third word, the hard-cut delimiter becomes separator*(2+1) instead of separator*(2-1), so modern slugify('aa bb cc', max_length=7) gives 'aa-bb' instead of 'aa-bb-c'."
+  },
+  {
+   "repo": "python-slugify",
+   "mutant_id": "slugify/slugify.py:117:11:compare:>->>=",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "The only change is when len(word) == remaining: the mutant breaks right away. The original continues, but length is now exactly max_length, so the next nonempty word gets remaining = -len(delimiter) <= 0 and breaks before appending anything (modern rejects non-int max_length; 300k randomized differential cases agreed)."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:1118:8:return:the value->None",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "sets tabulate.WIDE_CHARS_MODE = False (restored after)",
+   "test": "research/equivalence/python-tabulate/test_eq_1.py",
+   "reason": "With tabulate.WIDE_CHARS_MODE=False the non-wcwidth branch runs; _visible_width('abc') returns 3 on the original and None on the mutant."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:1526:39:compare:>->>=",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "The line sits inside `elif len(rows) > 0 and hasattr(rows[0], 'keys') ...`, so len(rows) > 0 always holds there and both `> 0` and `>= 0` choose rows[0]; rows is a fresh list not modified in between."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:1627:19:constant:0->-1",
+   "verdict": "equivalent",
+   "needs_setup": null,
+   "setup": null,
+   "test": null,
+   "reason": "This branch only runs when list_of_lists is empty. _expand_iterable gives the same result for num_desired 0 and -1 (a list times a negative or zero count is []; the same TypeError is raised for non-list iterables). numparses is only used inside the loop over the empty list_of_lists, so the function returns [] either way."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:1654:27:boolop:or->and",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-tabulate/test_eq_4.py",
+   "reason": "_wrap_text_to_colwidths([['', 'a']], [5, 5]): original keeps the empty cell via str(''); mutant calls _type('')('') = NoneType('') which raises TypeError."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:2327:23:boolop:and->or",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "sets tabulate.WIDE_CHARS_MODE = False (restored after)",
+   "test": "research/equivalence/python-tabulate/test_eq_5.py",
+   "reason": "With wcwidth installed and WIDE_CHARS_MODE=False, original disables wide-char widths while mutant enables them; a table containing CJK text is laid out with different column widths."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:2711:12:return:the value->None",
+   "verdict": "killable",
+   "needs_setup": true,
+   "setup": "sets tabulate.wcwidth = None (restored after)",
+   "test": "research/equivalence/python-tabulate/test_eq_6.py",
+   "reason": "Temporarily setting tabulate.wcwidth=None makes _CustomTextWrap._len take the fallback branch; it returns 3 for an ANSI-coloured 'abc' on the original and None on the mutant."
+  },
+  {
+   "repo": "python-tabulate",
+   "mutant_id": "tabulate/__init__.py:2891:50:binop:+->-",
+   "verdict": "killable",
+   "needs_setup": false,
+   "setup": null,
+   "test": "research/equivalence/python-tabulate/test_eq_7.py",
+   "reason": "_CustomTextWrap(width=10, max_lines=1, placeholder=' [...]').wrap('abcdefghij klm') reaches the placeholder-only line; original returns ['[...]'], mutant raises TypeError from str - str."
+  }
+ ]
+}

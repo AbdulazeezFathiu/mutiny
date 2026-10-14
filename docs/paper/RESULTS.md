@@ -38,6 +38,13 @@ Theatre rate split by whether any draft ever killed the survivor (killable is ch
 
 Repaired, killable survivors only: 79% [67%, 93%].
 
+With the equivalence audit (research/equivalence.json): every survivor no draft killed was given to a stronger agent to kill, and each kill was proven by mutiny verify.
+
+| survivors | mutants | green drafts that caught nothing | theatre rate [95% CI] | repaired [95% CI] |
+|---|---|---|---|---|
+| not equivalent | 26 | 66 of 77 | 86% [72%, 97%] | 15% [3%, 27%] |
+| not equivalent, default configuration | 16 | 30 of 41 | 73% [48%, 92%] | 24% [7%, 44%] |
+
 Repair rate by mutant kind: binop 22%, boolop 18%, compare 12%, constant 0%, return 28%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 79%.
 Mean attempts when repaired: 1.9090909090909092; mean tokens per episode: 8507.290322580646.
@@ -71,6 +78,13 @@ Theatre rate split by whether any draft ever killed the survivor (killable is ch
 
 Repaired, killable survivors only: 60% [20%, 100%].
 
+With the equivalence audit (research/equivalence.json): every survivor no draft killed was given to a stronger agent to kill, and each kill was proven by mutiny verify.
+
+| survivors | mutants | green drafts that caught nothing | theatre rate [95% CI] | repaired [95% CI] |
+|---|---|---|---|---|
+| not equivalent | 26 | 19 of 22 | 86% [65%, 100%] | 12% [0%, 23%] |
+| not equivalent, default configuration | 16 | 12 of 15 | 80% [43%, 100%] | 19% [0%, 38%] |
+
 Repair rate by mutant kind: binop 0%, boolop 25%, compare 0%, constant 0%, return 33%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 60%.
 Mean attempts when repaired: 2.3333333333333335; mean tokens per episode: 8243.96875.
@@ -103,6 +117,13 @@ Theatre rate split by whether any draft ever killed the survivor (killable is ch
 | never killed (may be equivalent) | 27 | 26 of 26 | 100% [100%, 100%] |
 
 Repaired, killable survivors only: 60% [20%, 100%].
+
+With the equivalence audit (research/equivalence.json): every survivor no draft killed was given to a stronger agent to kill, and each kill was proven by mutiny verify.
+
+| survivors | mutants | green drafts that caught nothing | theatre rate [95% CI] | repaired [95% CI] |
+|---|---|---|---|---|
+| not equivalent | 26 | 23 of 26 | 88% [72%, 100%] | 12% [0%, 27%] |
+| not equivalent, default configuration | 16 | 8 of 11 | 73% [36%, 100%] | 19% [0%, 38%] |
 
 Repair rate by mutant kind: binop 33%, boolop 25%, compare 0%, constant 0%, return 17%
 Mutants killable by some draft (lower bound on non-equivalent): 5 of 32; repair rate on those: 60%.

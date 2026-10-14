@@ -22,6 +22,9 @@ of those survivors may be equivalent mutants no test can kill. So the theatre
 rate is also reported on killable survivors alone (the honest number) and on
 never-killed ones (the confounded one). Killable is chosen by outcome, so
 rates on it are optimistic; research/equivalence.json is the independent check.
+When it is present, the theatre and repair rates are also reported on the
+survivors it does not label equivalent, and on the stricter set a test can
+separate in the library's default configuration through ordinary calls.
 """
 import json
 import os
@@ -134,8 +137,18 @@ def rate(vals):
     return sum(vals) / len(vals) if vals else float("nan")
 
 
-def summarise(eps):
+def load_equivalence(path):
+    """{(repo, mutant_id): (verdict, needs_setup)} from research/equivalence.json."""
+    if not path or not os.path.exists(path):
+        return {}
+    doc = json.load(open(path))
+    return {(m["repo"], m["mutant_id"]): (m["verdict"], bool(m.get("needs_setup")))
+            for m in doc["mutants"]}
+
+
+def summarise(eps, equiv=None):
     """{(condition, repo or 'all'): metrics}"""
+    equiv = equiv or {}
     out = {}
     groups = defaultdict(list)
     for e in eps:
@@ -165,6 +178,24 @@ def summarise(eps):
         th_nk = boot(green_nk, rate)
         repaired_k = boot({k: v for k, v in per(lambda e: e["status"] == "killed").items()
                            if killable[k]}, rate)
+        # With the equivalence audit: a survivor some draft killed is not
+        # equivalent; the audit labels the rest. `default` drops kills that
+        # needed a stub, a changed module setting or a private helper.
+        nonequiv = {k for k in by_m if killable[k]
+                    or equiv.get(k, ("unknown", False))[0] == "killable"}
+        default = {k for k in nonequiv if killable[k] or not equiv[k][1]}
+        audited = bool(equiv) and all(killable[k] or k in equiv for k in by_m)
+        eq_metrics = {}
+        if audited:
+            for name, keep in (("nonequiv", nonequiv), ("default", default)):
+                g = {k: v for k, v in green.items() if k in keep}
+                eq_metrics[f"theatre_{name}"] = boot(g, rate)
+                eq_metrics[f"green_{name}"] = [sum(sum(v) for v in g.values()),
+                                               sum(len(v) for v in g.values())]
+                eq_metrics[f"repaired_{name}"] = boot(
+                    {k: v for k, v in per(lambda e: e["status"] == "killed").items()
+                     if k in keep}, rate)
+                eq_metrics[f"mutants_{name}"] = len(keep)
 
         def first_green(e):
             for d in e["drafts"]:
@@ -199,6 +230,7 @@ def summarise(eps):
             "green_never_killed": [sum(sum(v) for v in green_nk.values()),
                                    sum(len(v) for v in green_nk.values())],
             "repaired_killable": repaired_k,
+            **eq_metrics,
             "weak_check_false_accept": weak,
             "per_seed": per_seed, "seed_mean": mean, "seed_sd": sd,
             "killable_lower_bound": kill_n,
@@ -270,6 +302,18 @@ def tables(summary, mutation, repos):
                       f"{alls['mutants'] - alls['killable_lower_bound']} | {gn[0]} of {gn[1]} | "
                       f"{ci(alls['theatre_never_killed'])} |",
                       "", f"Repaired, killable survivors only: {ci(alls['repaired_killable'])}."]
+            if "theatre_nonequiv" in alls:
+                lines += ["", "With the equivalence audit (research/equivalence.json): every "
+                          "survivor no draft killed was given to a stronger agent to kill, "
+                          "and each kill was proven by mutiny verify.", "",
+                          "| survivors | mutants | green drafts that caught nothing | "
+                          "theatre rate [95% CI] | repaired [95% CI] |",
+                          "|---|---|---|---|---|"]
+                for name, label in (("nonequiv", "not equivalent"),
+                                    ("default", "not equivalent, default configuration")):
+                    g = alls[f"green_{name}"]
+                    lines.append(f"| {label} | {alls[f'mutants_{name}']} | {g[0]} of {g[1]} | "
+                                 f"{ci(alls[f'theatre_{name}'])} | {ci(alls[f'repaired_{name}'])} |")
             lines += ["", "Repair rate by mutant kind: " + ", ".join(
                 f"{k} {pct(v)}" for k, v in alls["by_kind"].items()),
                 f"Mutants killable by some draft (lower bound on non-equivalent): "
@@ -401,7 +445,9 @@ def main(paths, repos):
                                                 "score", "seconds")}
     dropped = {}
     eps = load(paths["results"], dropped) if os.path.isdir(paths["results"]) else []
-    summary = summarise(eps)
+    equiv = load_equivalence(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                          "equivalence.json"))
+    summary = summarise(eps, equiv)
     md = tables(summary, mutation, repos)
     per = Counter((e["condition"], e["seed"]) for e in eps)
     md += ("\nEpisodes per condition and seed: " + ", ".join(

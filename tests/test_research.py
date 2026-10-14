@@ -50,6 +50,28 @@ def test_theatre_rate_is_split_by_whether_the_survivor_was_ever_killed():
     print("PASS the theatre rate is reported on killable and never-killed survivors apart")
 
 
+def test_the_equivalence_audit_reweighs_the_never_killed_survivors():
+    eps = [
+        episode("m1", "killed", [draft("survived_mutant"), draft("proven", 2)]),
+        episode("m2", "not_repaired", [draft("survived_mutant"), draft("survived_mutant", 2)]),
+        episode("m3", "not_repaired", [draft("survived_mutant")]),
+        episode("m4", "not_repaired", [draft("survived_mutant")]),
+    ]
+    equiv = {("lib", "m2"): ("killable", False),     # a plain test kills it
+             ("lib", "m3"): ("killable", True),      # only with a stub
+             ("lib", "m4"): ("equivalent", False)}
+    s = analyze.summarise(eps, equiv)[("full", "all")]
+    # not equivalent: m1, m2, m3; green drafts 1+2+1 caught nothing, of 2+2+1
+    assert s["mutants_nonequiv"] == 3 and s["green_nonequiv"] == [4, 5]
+    # default configuration also drops m3
+    assert s["mutants_default"] == 2 and s["green_default"] == [3, 4]
+    assert abs(s["repaired_nonequiv"][0] - 1 / 3) < 1e-9
+    # without a complete audit, no audited numbers are claimed
+    partial = analyze.summarise(eps, {("lib", "m2"): ("killable", False)})[("full", "all")]
+    assert "theatre_nonequiv" not in partial
+    print("PASS the equivalence audit drops equivalent survivors and, separately, "
+          "kills that need setup")
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:
