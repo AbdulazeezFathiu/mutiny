@@ -10,8 +10,21 @@ can win one Path prize and one special. **Most Environmentally Impactful** (opt
 in; carbon section below) is the better special for this entry: diff scoping
 is a real, measured lever. **Most Stages Covered** is judged on "the most
 creative way" and per-stage evidence, so claim only the stages whose row in
-the evidence table below has a link. Google Cloud bonus +0.2 if the board is
-deployed.
+the evidence table below has a link.
+
+Two rules decide eligibility and the category (official rules, read 14 Oct;
+details in `docs/GITLAB-RUNBOOK.md`):
+
+- **Path B requires a live deployment** that is public and stays up until
+  about 16 Nov. The shop service on Google Cloud Run is that deployment
+  (runbook step 9); without it the entry is ineligible. Being on Google Cloud
+  also earns the up-to-0.2 bonus.
+- **Hands-off is "a full loop from code to production with no human in the
+  middle".** The loop here ends in production: a merge that passes mutiny's
+  checks ships the shop to Cloud Run. Enter **Hands-off** only if the filmed
+  run shows the auto-merge and the production deploy with no human step
+  (runbook step 6, part 5). Otherwise enter **Supervised** and replace
+  "hands-off" in this copy with "the human approves the merge".
 
 Five equal criteria: Technological Implementation, Design, Potential Impact,
 Innovation, Presentation ("does the video clearly demonstrate the automation
@@ -85,11 +98,17 @@ now cancel anyone's order.
    labelled as possibly equivalent, instead of being hidden. (Commit, note,
    gate and auto-merge on GitLab.com: PENDING-6; the loop itself is measured
    locally, below.)
-7. **Deploys and watches** (PENDING-9). Main deploys the mutiny board to
-   Google Cloud Run (score, survivors, proven tests with their evidence, score
-   per pipeline, a README badge), tracked as the `production` environment and
-   smoke tested after every deploy. A scheduled pipeline files an issue when
-   the score falls.
+7. **Ships to production, and watches it** (PENDING-9). The merge starts a
+   pipeline on main that checks again before it ships: `mutiny:release-gate`
+   mutation tests what the merge changed against the same score policy, and
+   `mutiny:reverify` re-proves every agent-committed test. Only then does
+   `deploy:shop` deploy the shop service to Google Cloud Run as the
+   `production` environment: a new revision with no traffic, smoke tested
+   ("a customer may NOT cancel someone else's order"), then given the traffic.
+   A revision that fails the smoke test never serves a request. The same smoke
+   test runs after every deploy and daily. Main also deploys the mutiny board
+   (score, proven tests and their evidence, score per pipeline, a badge), and
+   a scheduled pipeline files an issue when the score falls.
 
 The model drafts. Mutiny decides, twice: once before the commit and once in
 the pipeline. That is what makes hands-off safe.
@@ -138,24 +157,29 @@ stages that have a link.
 | Verify | `mutiny:mr:shop` on the MR diff fails the gate at 47%, Code Quality on line 25 | job URL, MR URL | PENDING-6 |
 | Package | tag pipeline publishes the wheel to the package registry | package URL | PENDING-7 |
 | Secure | `semgrep-sast` and `secret_detection` run in the MR pipeline (`AST_ENABLE_MR_PIPELINES`) | two job URLs | PENDING-6 |
-| Release | `deploy:board` deploys to Cloud Run as `production` | environment URL | PENDING-9 (GCP) |
+| Release | `deploy:shop` ships the merge to Cloud Run as `production` after `mutiny:release-gate` and `mutiny:reverify` pass; traffic moves only after the smoke test | environment URL, job URL | PENDING-9 (GCP), then PENDING-6 part 5 |
 | Configure | the flow's runtime as code (`.gitlab/duo/agent-config.yml`, its setup in the session log); WIF set up as code (`deploy/gcp/setup.sh`) | session log line, file links | PENDING-6; WIF PENDING-9 |
-| Monitor | `monitor:board` smoke test and score history after deploy | job URL | PENDING-9 (GCP) |
+| Monitor | `monitor:shop` smoke tests production's permission rules after each deploy and daily; `monitor:board` keeps the score history | job URLs | PENDING-9 (GCP) |
 | Govern | `mutiny:reverify` re-proves Duo's tests; the score gate goes red to green; `validate-items` checks the flow | three job URLs | PENDING-6 |
 
-Without GCP, drop Release and Monitor. Without a schedule and token, drop Plan.
+GCP is not optional for Path B (see the top of this file). Without a schedule
+and token, drop Plan.
 
 ### Google Cloud
 
-The board is built to run on **Cloud Run**, deployed from GitLab CI with
-**Workload Identity Federation** (no service account key exists anywhere).
-Deploy code: `deploy/gcp/` (`setup.sh` one-time infra, `wif-login.sh`,
-`stage.sh`, `deploy.sh`). The board is served and smoke tested by the test
-suite locally; it has not been deployed. On GitLab, Duo writes the tests;
-Gemma 4 on a CPU is for local and self-hosted runs, and the pipeline does not
-call it.
+Production is the shop service on **Cloud Run**, deployed from GitLab CI with
+**Workload Identity Federation** (no service account key exists anywhere),
+next to the mutiny board. Deploy code: `examples/shop/Dockerfile`,
+`deploy/gcp/` (`setup.sh` one-time infra, `wif-login.sh`, `deploy-shop.sh`
+no-traffic deploy, smoke test, promote; `smoke_shop.py`; `stage.sh` and
+`deploy.sh` for the board). The service, the smoke test (including that it
+rejects a revision with line 25 flipped) and the pipeline wiring are tested
+locally (`tests/test_shop_service.py`); nothing has been deployed yet. On
+GitLab, Duo writes the tests; Gemma 4 on a CPU is for local and self-hosted
+runs, and the pipeline does not call it.
 
-Live URL: **PENDING-9**
+Deployed project URL (Path B, required): **PENDING-9** (the shop's
+`production` URL). Board: **PENDING-9**.
 
 ### What is new since 5 October (Path B)
 
@@ -173,7 +197,8 @@ submission period, on 13 and 14 Oct 2026 (branch `first-place`):
   Quality report, guard tagging, badge, history and issues (`mutiny/gitlab.py`)
 - the GitLab Duo flow, agent, agent-config, rules and skill
 - `.gitlab-ci.yml` and the whole pipeline
-- the Cloud Run board and the GCP deployment
+- the shop as a deployed service, the release gate, the no-traffic deploy
+  with a smoke test before promotion, and the Cloud Run board
 - the demo target `examples/shop` and the demo merge request
 - the Gemma 4 study (`research/`, `docs/paper/`)
 
@@ -281,9 +306,14 @@ pipeline; the `mutiny:reverify` log: `N proven, 0 failed`; the score above
 The pipeline rebuilds every mutant and proves every test again. No human
 checked the model's work. The proof did, twice."
 
-**1:15 to 1:45. The lifecycle.** The pipeline graph: SAST and secret
-detection on the merge request, the package, and (only if deployed) the Cloud
-Run board with the score per pipeline. Name on screen only the stages that ran.
+**1:15 to 1:45. It ships.** The merge's pipeline on main: release gate,
+`deploy:shop` ("smoke test passed", "promoted ... to 100% of traffic"), then
+in a terminal `curl $SHOP/version` showing the merge commit and the new
+`cancel` rule, and the cancel call for someone else's order answering
+`"allowed": false`. Voice: "Nobody touched it after the merge request was
+opened. It is live, and production still says no." Then the pipeline graph:
+SAST and secret detection on the merge request. Name on screen only the
+stages that ran.
 
 **1:45 to 2:15. Why trust it.** In a terminal: replace a proven test with one
 that cannot tell the versions apart, run `mutiny reverify`: `failed`. An
@@ -310,7 +340,8 @@ Follow `docs/GITLAB-RUNBOOK.md` in order. Then:
 
 - [ ] Every PENDING in this file replaced with a link, or the claim deleted
 - [ ] Original project public, URL pasted (Path B requires it)
-- [ ] Video under 3:00, public or unlisted on YouTube
+- [ ] Video under 3:00, **public** on YouTube (the rules say "publicly visible")
+- [ ] Deployed shop URL pasted and answering; GCP billing left on until 16 Nov
 - [ ] Environmental prize opted in on the form; carbon section pasted
 - [ ] Stages selected on the form = rows with a link (they "will be validated")
 - [ ] Submitted by 26 Oct; then freeze until 16 Nov

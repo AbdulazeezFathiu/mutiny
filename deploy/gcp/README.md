@@ -1,5 +1,21 @@
 # Google Cloud deployment
 
+Two Cloud Run services, both deployed by the main pipeline with Workload
+Identity Federation (no key file anywhere):
+
+- **`mutiny-shop`, production** (`examples/shop/app.py`, `examples/shop/Dockerfile`):
+  the demo shop's order rules as a small JSON API. This is what a merge
+  ships. `deploy:shop` runs only after the suites, `mutiny:reverify` and
+  `mutiny:release-gate` (mutiny on what the merge changed, same score policy as
+  the merge request) pass. `deploy-shop.sh` deploys a revision with no traffic,
+  smoke tests it on its tag URL (`smoke_shop.py`: up, the right commit, and the
+  permission rules still refuse), and only then moves traffic to it. A failed
+  smoke test leaves the previous revision serving.
+- **`mutiny-board`** (environment `board`): the status page described below.
+
+Shop by hand: `GCP_PROJECT=<project> SHOP_COMMIT=$(git rev-parse HEAD) deploy/gcp/deploy-shop.sh`.
+Smoke test any URL: `python3 deploy/gcp/smoke_shop.py <url> [commit]`.
+
 The **mutiny board** (`deploy/service`) runs on Cloud Run: a public page with
 the last main-branch run (score, survivors, the tests the repair agent proved
 with their evidence), the score per pipeline, and a README badge at
