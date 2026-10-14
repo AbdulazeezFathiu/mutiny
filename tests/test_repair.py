@@ -490,7 +490,7 @@ def test_scope_keeps_whole_touched_functions_and_nothing_else():
 def test_a_scoped_run_builds_only_the_mutants_it_keeps():
     # Building a mutant is a deep copy and an unparse of the whole module. On
     # tabulate (3,000 lines, 1,777 mutants) a merge request touching one
-    # six-mutant function spent ~110 of its ~130 CPU-seconds building mutants
+    # six-mutant function spent ~120 of its ~130 CPU-seconds building mutants
     # it then threw away. The diff scope is now applied per site, by line,
     # before anything is built.
     from mutiny import mutate

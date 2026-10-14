@@ -1,16 +1,26 @@
 # Submission: GitLab "Life After Code" (Transcend), Path B
 
-Deadline **27 Oct 2026, 13:00 UTC** (Devpost rules §1). Judging 28 Oct to 14 Nov; the deployment must stay live until about
-16 Nov. **Do not change the repository or video after submitting**: the FAQ
-says changes during judging put eligibility at risk.
+Deadline **27 Oct 2026, 13:00 UTC** (Devpost rules §1). Judging 28 Oct to 14
+Nov; the deployment must stay live until about 16 Nov. **Do not change the
+repository or video after submitting**: the FAQ says changes during judging
+put eligibility at risk.
 
-Targets: **Best Hands-off (Path B), $5k**, plus one special prize: **Most
-Stages Covered** (9 of 9 touched) or **Most Environmentally Impactful** (opt
-in; carbon section below). Google Cloud bonus +0.2.
+Targets: **Best Hands-off (Path B), $5k**, plus one special prize. Each project
+can win one Path prize and one special. **Most Environmentally Impactful** (opt
+in; carbon section below) is the better special for this entry: diff scoping
+is a real, measured lever. **Most Stages Covered** is judged on "the most
+creative way" and per-stage evidence, so claim only the stages whose row in
+the evidence table below has a link. Google Cloud bonus +0.2 if the board is
+deployed.
 
 Five equal criteria: Technological Implementation, Design, Potential Impact,
 Innovation, Presentation ("does the video clearly demonstrate the automation
 running end to end?").
+
+Status words used below: **PENDING-<step>** means the claim needs that step of
+`docs/GITLAB-RUNBOOK.md` to have run; fill in the link, or delete the claim,
+before submitting. Everything not marked has run (locally) and is evidenced in
+the repository.
 
 ---
 
@@ -34,10 +44,10 @@ type, or that never reaches the branch that matters, is green forever and
 catches nothing. Coverage cannot see this: the line ran. Reviewers cannot see
 it either, because nothing is red.
 
-In the demo project, a refund module has eight tests, all passing, at 100% line
-coverage. Change one word in its permission check, `return False` to
-`return True`, and every test still passes. Any customer can now refund any
-order.
+The demo merge request adds an order-cancellation rule with 12 passing tests
+at 100% line coverage. Change one word in its permission check, line 25,
+`return False` to `return True`, and every test still passes. Any customer can
+now cancel anyone's order.
 
 ### What mutiny does on every merge request
 
@@ -47,93 +57,125 @@ order.
    a fresh copy of the repository. A mutant the suite still passes is a
    *survivor*: a concrete bug you could merge today with a green pipeline.
    Every survivor is re-run before it is reported, so a flaky suite cannot
-   invent findings.
-2. **Shows them where reviewers look.** Survivors land in the merge request's
-   Code Quality widget on the exact line they changed. Survivors inside
-   permission, authentication or validation code are critical.
+   invent findings. On the demo merge request: 19 mutants, 10 survivors,
+   score 47%, under the 60% gate.
+2. **Shows them where reviewers look.** Survivors are written as a GitLab Code
+   Quality report, on the exact line they changed. Survivors in a function
+   whose name says it guards something (`can_`, `auth`, `token`,
+   `permission`, `validat`, ...) are marked critical: a name heuristic.
 3. **Writes the missing tests with GitLab Duo.** A three-agent GitLab Duo Agent
-   Platform flow (hunt, repair, publish) triggers when a merge request is
+   Platform flow (hunt, repair, publish) starts when a merge request is
    opened. The repair agent writes a test per survivor, guard code first.
+   (Defined and validated; its first run on GitLab.com is PENDING-6.)
 4. **Proves every test before anyone reviews it.** `mutiny verify` runs each
    draft against the code as written (it must pass) and against the mutant (it
    must fail), twice each, in fresh copies, and the whole suite must stay green.
    Drafts that read the source file instead of calling the code are rejected
    without running. Unproven drafts are deleted, never committed.
-5. **Ships the evidence.** The proven tests are committed to the merge request
+5. **Proves them again in the pipeline.** The flow's publish step is a model
+   too, so the pipeline does not take its word: the `mutiny:reverify` job
+   rebuilds the mutant named in each committed test's header and runs the same
+   proof. One unproven test fails the pipeline, and a failed pipeline never
+   auto-merges.
+6. **Ships the evidence.** The proven tests are committed to the merge request
    branch with a note showing, per test, the change the suite missed and the
    test's failing output on it. The pipeline re-runs, the score rises, and the
-   score policy gate clears. With the `mutiny:hands-off` label the merge
-   request auto-merges. Survivors no test could kill become an issue for a
-   human, labelled as possibly equivalent, instead of being hidden.
-6. **Deploys and watches.** Main deploys the mutiny board to Google Cloud Run
-   (score, survivors, proven tests with their evidence, score per pipeline, a
-   README badge), tracked as the `production` environment and smoke tested
-   after every deploy. A scheduled pipeline files an issue when the score falls.
+   score gate clears. With the `mutiny:hands-off` label the merge request
+   auto-merges. Survivors no test could kill become an issue for a human,
+   labelled as possibly equivalent, instead of being hidden. (Commit, note,
+   gate and auto-merge on GitLab.com: PENDING-6; the loop itself is measured
+   locally, below.)
+7. **Deploys and watches** (PENDING-9). Main deploys the mutiny board to
+   Google Cloud Run (score, survivors, proven tests with their evidence, score
+   per pipeline, a README badge), tracked as the `production` environment and
+   smoke tested after every deploy. A scheduled pipeline files an issue when
+   the score falls.
 
-The model drafts. Mutiny decides. That is what makes hands-off safe: nothing
-is merged on a model's word.
+The model drafts. Mutiny decides, twice: once before the commit and once in
+the pipeline. That is what makes hands-off safe.
+
+Measured locally on the demo merge request (13 Oct 2026, `mutiny repair` with
+Gemma 4 E2B on a CPU standing in for Duo): 4 proven tests killed 9 of the 10
+survivors, line 25's test on the first draft; the score went from 47% to 95%
+and the gate cleared; `mutiny reverify` re-proved all 4. Evidence:
+`docs/demo/cancel/`. The same loop through the Duo flow on GitLab.com is
+PENDING-6.
 
 ### How it uses GitLab Duo Agent Platform
 
 - **Custom flow** `flows/mutiny.yml`: three `AgentComponent`s chained by
   routers. `hunt` uses `get_merge_request`, `list_merge_request_diffs`,
-  `run_command` and `create_merge_request_note`; `repair` uses
-  `create_file_with_contents`, `edit_file`, `grep` and `run_command` (to call
-  `mutiny verify`); `publish` uses `create_commit`, `create_merge_request_note`
-  and `create_issue`. Triggers: merge request created, assign reviewer,
-  mention.
-- **Custom agent** `agents/mutiny-explainer.yml` for Duo Chat: explains a
-  report, ranks survivors, and refuses to claim a test kills a mutant without
-  `mutiny verify`.
-- **Execution environment** `.gitlab/duo/agent-config.yml`; **rules**
-  `AGENTS.md` (read by the flow through `context:inputs.user_rule`);
-  **Code Review flow instructions** `.gitlab/duo/mr-review-instructions.yaml`;
-  an agent **skill** `skills/mutiny/SKILL.md`.
-- The flow and agent are validated against the AI Catalog schemas in every
-  pipeline and published to the AI Catalog on tags, through the
-  `components/ai-catalog` CI component.
+  `run_command` and `create_merge_request_note`, and falls back to git if
+  `get_merge_request` returns 404; `repair` uses `create_file_with_contents`,
+  `edit_file`, `grep` and `run_command` (to call `mutiny verify`); `publish`
+  uses `create_commit`, `create_merge_request_note` and `create_issue`.
+  Started by flow triggers set in **AI** > **Triggers** (merge request created,
+  assign reviewer, mention). The flow session itself: PENDING-6.
+- **Custom agent** `agents/mutiny-explainer.yml` for Duo Chat on a merge
+  request: reads the MR, its diff, the code and the mutiny job's log (web UI
+  tools only), ranks survivors, and refuses to claim a test kills a mutant
+  without `mutiny verify`.
+- **Execution environment** `.gitlab/duo/agent-config.yml` (installs mutiny
+  and pytest for the flow); **rules** `AGENTS.md` (read by the flow through
+  `context:inputs.user_rule`); **Code Review flow instructions**
+  `.gitlab/duo/mr-review-instructions.yaml`; an agent **skill**
+  `skills/mutiny/SKILL.md`, passed to the flow through
+  `context:inputs.workspace_agent_skills` (skills need Premium or Ultimate).
+- The flow and agent pass GitLab's AI Catalog validator
+  (`components/ai-catalog@0.0.32`, schemas identical to gitlab-org/gitlab
+  master on 13 Oct 2026), which the pipeline runs on every pipeline through the
+  same CI component.
 
-### DevSecOps stages covered
+### DevSecOps stages, with evidence
 
-| stage | how |
-|---|---|
-| Plan | scheduled runs file an issue for unkillable survivors and a falling score |
-| Create | Duo flow (or the CI repair job) writes and commits proven tests |
-| Verify | suites, then mutiny on the MR diff; Code Quality report |
-| Package | wheel built on main, published to the GitLab PyPI registry on tags |
-| Secure | SAST and secret detection; untested guard code reported critical |
-| Release | Cloud Run deploy from main, `production` environment |
-| Configure | Workload Identity Federation GitLab to GCP, setup as code in `deploy/gcp` |
-| Monitor | post-deploy smoke test, score history and badge on the board |
-| Govern | `--fail-under` score policy gates merges; flow/agent schema validation |
+One link per stage, filled in from the runbook. Select on the form only the
+stages that have a link.
+
+| stage | what proves it | evidence | status |
+|---|---|---|---|
+| Plan | scheduled pipeline's `plan:issue` opens "mutiny: N untested change(s)" | issue URL | PENDING-8 (needs token + schedule) |
+| Create | Duo flow session writes and commits proven tests (`mutiny:` commit) | session URL, commit URL | PENDING-6 |
+| Verify | `mutiny:mr:shop` on the MR diff fails the gate at 47%, Code Quality on line 25 | job URL, MR URL | PENDING-6 |
+| Package | tag pipeline publishes the wheel to the package registry | package URL | PENDING-7 |
+| Secure | `semgrep-sast` and `secret_detection` run in the MR pipeline (`AST_ENABLE_MR_PIPELINES`) | two job URLs | PENDING-6 |
+| Release | `deploy:board` deploys to Cloud Run as `production` | environment URL | PENDING-9 (GCP) |
+| Configure | the flow's runtime as code (`.gitlab/duo/agent-config.yml`, its setup in the session log); WIF set up as code (`deploy/gcp/setup.sh`) | session log line, file links | PENDING-6; WIF PENDING-9 |
+| Monitor | `monitor:board` smoke test and score history after deploy | job URL | PENDING-9 (GCP) |
+| Govern | `mutiny:reverify` re-proves Duo's tests; the score gate goes red to green; `validate-items` checks the flow | three job URLs | PENDING-6 |
+
+Without GCP, drop Release and Monitor. Without a schedule and token, drop Plan.
 
 ### Google Cloud
 
-The board runs on **Cloud Run**, deployed from GitLab CI with **Workload
-Identity Federation** (no service account key exists anywhere). Deploy code:
-`deploy/gcp/` (`setup.sh` one-time infra, `wif-login.sh`, `stage.sh`,
-`deploy.sh`). On GitLab, Duo writes the tests; Gemma 4 on a CPU is for local
-and self-hosted runs, and the pipeline does not call it.
+The board is built to run on **Cloud Run**, deployed from GitLab CI with
+**Workload Identity Federation** (no service account key exists anywhere).
+Deploy code: `deploy/gcp/` (`setup.sh` one-time infra, `wif-login.sh`,
+`stage.sh`, `deploy.sh`). The board is served and smoke tested by the test
+suite locally; it has not been deployed. On GitLab, Duo writes the tests;
+Gemma 4 on a CPU is for local and self-hosted runs, and the pipeline does not
+call it.
 
-Live URL: **(paste after first deploy)**
+Live URL: **PENDING-9**
 
 ### What is new since 5 October (Path B)
 
 The original project, mutiny's mutation engine (MIT, first commit 14 Sep
-2026), is at **(paste the public URL of the original repository)**. It found
-survivors and reported them; it wrote no code and had no CI integration.
-Everything below was built in the submission period (branch `first-place`,
-from 13 Oct 2026):
+2026, last commit 17 Sep 2026, branch `master`), is at **PENDING-original
+(make it public, then paste its URL)**. It found survivors and reported them;
+it wrote no code and had no CI integration. Everything below was built in the
+submission period, on 13 Oct 2026 (branch `first-place`):
 
 - the repair agent (`mutiny/repair.py`): draft, verify, feedback loop, sweep
-- `mutiny verify`, the proof any agent's test must pass
+- `mutiny verify`, the proof any agent's test must pass, and `mutiny reverify`,
+  the same proof in the pipeline
 - merge request publishing through the GitLab and GitHub APIs
   (`mutiny/publish.py`), diff-scoped runs (`mutiny/scope.py`), the Code
   Quality report, guard tagging, badge, history and issues (`mutiny/gitlab.py`)
 - the GitLab Duo flow, agent, agent-config, rules and skill
 - `.gitlab-ci.yml` and the whole pipeline
 - the Cloud Run board and the GCP deployment
-- the demo target `examples/shop`
+- the demo target `examples/shop` and the demo merge request
+- the Gemma 4 study (`research/`, `docs/paper/`)
 
 ### How it differs from Meta's ACH
 
@@ -141,10 +183,12 @@ Meta's ACH (Foster et al., arXiv 2501.12862, 2025) generates mutants and
 killing tests with Llama 3.1 70B inside Meta, and engineers accepted 73% of its
 tests. Mutiny is the open, merge-request-shaped version of that idea with a
 different trust model: it mutates exactly what each merge request changed,
-runs on any GitLab project, uses the GitLab Duo agent or a 2B Gemma 4 on a CPU
-as the writer, makes no model judgement about equivalence (unkillable
-survivors go to a human), and attaches executed proof to every test before a
-reviewer sees it.
+uses the GitLab Duo agent or a 2B Gemma 4 on a CPU as the writer, makes no
+model judgement about equivalence (unkillable survivors go to a human), and
+attaches executed proof to every test before a reviewer sees it, then proves
+it again in the pipeline. It runs in any GitLab project whose
+`.gitlab/duo/agent-config.yml` installs mutiny (one setup line); only this
+repository is set up so far.
 
 ### Impact
 
@@ -153,20 +197,26 @@ question "do these tests test anything?" gets an executed answer on every
 merge request, at the line, with the fix attached. Measured on real
 libraries with good suites (python-slugify 84%, semver 79%, tabulate 82%,
 inflection 91%; 3,004 mutants, zero flaky verdicts): even good suites let real
-changes through. And agent-written tests need the check most: 88% of the
-green tests a small model wrote in our study caught nothing.
+changes through. And agent-written tests need the check: in our study, on
+survivors a test can catch (proven by an equivalence audit), 73% to 86% of
+the green tests a small model wrote caught nothing. Mutiny merged none of
+them.
 
 ### Challenges
 
 - Making verdicts trustworthy: reused working copies produced wrong verdicts in
   both directions because CPython reuses a stale `.pyc` when a mutation keeps
   the file's size and mtime. Every mutant now runs in a fresh copy.
-- A small model writes tests that pass and test nothing. Measured: of the
-  tests Gemma 4 E2B wrote that passed on the real code, 88% did not catch the
-  bug they were written for (157 runs over four libraries, `docs/paper`). The
-  verifier exists because of that number.
-- Hands-off without a human checking the model: solved by making acceptance
-  executable, not reviewable.
+- A small model writes tests that pass and test nothing. Measured (Gemma 4
+  E2B, 157 runs over four libraries, `docs/paper/RESULTS.md`): an
+  equivalence audit found 6 of the 32 survivors equivalent and proved a
+  killing test for the rest; on those 26, 66 of 77 green drafts caught
+  nothing (86% [72%, 97%]); on the 16 catchable through ordinary calls in the
+  default configuration, 30 of 41 (73% [48%, 92%]). A green test is not
+  evidence. The verifier exists because of that.
+- Hands-off without a human checking the model, when the model also does the
+  committing: solved by making acceptance executable twice, in the agent loop
+  and again in the pipeline.
 
 ### Built with
 
@@ -176,73 +226,91 @@ registry, Google Cloud Run, Workload Identity Federation, Gemma 4, Python.
 
 ### Environmental impact (opt in)
 
-Method: Software Carbon Intensity, SCI = (E x I) + M per R, with R = one merge
-request. The functional unit cost is dominated by suite runs, one per mutant.
+Method: Software Carbon Intensity, SCI = (E x I) + M per R, with R = one
+merge request. Measured on python-tabulate's own suite (1,777 mutants) on a
+Ryzen 9 9900X, script and raw output in the repository
+(`research/energy.py`, `docs/energy/`, `docs/CARBON.md`):
 
-- **Diff scoping** mutates only the functions a merge request touched. Measured
-  on tabulate: the whole module has 1,678 mutants; a median function has 6, so
-  a one-function merge request runs **280x fewer** suites (45x at the 90th
-  percentile). Estimated SCI: about 2 g CO2e for a whole-package run, about
-  0.007 g for a median scoped run (assumptions and arithmetic in
-  `docs/CARBON.md`).
+- **Diff scoping, measured: 518x less CPU time.** Mutation-testing the whole
+  package took 5,541 CPU-seconds; a merge request touching one median function
+  (6 mutants) took 10.7. Energy is estimated from that CPU time at 5 W per busy
+  hardware thread (TDP / threads), because the machine's energy counters need
+  root; the ratio is measured. SCI at 150 gCO2e/kWh (an assumption for
+  europe-west1): about 1.2 g CO2e for the whole package, about 0.002 g for the
+  scoped merge request.
+- **Measuring it found a bug, now fixed.** The first scoped run took 130
+  CPU-seconds, about 120 of them spent building every mutant in the file and
+  discarding all but six. The scope is now applied before mutants are built.
 - **Kill-first ordering.** Runs stop at the first failing test (`-x`), and
   killed mutants are not re-run; only survivors are confirmed.
-- **Sweep.** One proven test is tried on the other survivors in its file before
-  the model is asked again (in the demo, one test killed five survivors).
-- **Small model on CPU.** The repair agent runs on a 2B-class model with no
-  GPU; seconds and tokens per episode are measured in `docs/paper/RESULTS.md`.
-- E from measured CPU-seconds x 7 W per busy core (stated assumption); I =
-  150 gCO2e/kWh for europe-west1 (stated assumption; replace with the hour's
-  Electricity Maps figure).
+- **Sweep.** One proven test is tried on the other survivors before the model
+  is asked again. On the demo merge request, 5 of 9 kills came from the sweep:
+  4 tests and 4 model conversations killed 9 survivors.
+- **The model is the big cost, and it is bounded.** A local Gemma 4 E2B repair
+  of the demo merge request used about 5,100 CPU-seconds (about 7.1 Wh
+  estimated), as much as mutation-testing all of tabulate; `--max-repairs`
+  caps it per merge request, and on GitLab the Duo flow does this step.
+- Embodied carbon M is omitted; it scales with the same machine time.
 
 ---
 
 ## Demo video (under 3:00). Hero inside the first 20 seconds.
 
-**0:00 to 0:20. The hero.** GitLab merge request "Add refund rules". Pipeline
-green, coverage 100%. Cut straight to the Code Quality widget on the diff:
-*Critical: untested guard, `False -> True` in `can_refund`. The suite passes
-with it applied.* Voice: "This merge request is green, with 100% coverage.
-Mutiny just flipped one word in its refund check, so any customer can refund
-any order, and every test still passed."
+Film from the real run of `docs/GITLAB-RUNBOOK.md` step 6. Read every number
+off the screen of that run; the numbers below are what the local rehearsal
+gives and what the run should show.
 
-**0:20 to 0:50. Duo writes the fix.** The Duo flow session: hunt posts the
-survivors note; repair writes `test_mutiny_refunds...`; `mutiny verify` prints
-`"proven": true`, passes on the code, fails on the flip. Voice: "A GitLab Duo
-flow writes the missing test, and mutiny runs it against the real code and the
-broken one. Only tests that pass on one and fail on the other survive."
+**0:00 to 0:20. The hero.** GitLab merge request "Add order cancellation
+rules". The pipeline widget: tests green, **test coverage 100%** (the
+`shop:coverage` job), and `mutiny:mr:shop` red. Cut to the Code Quality
+finding on line 25: *Untested guard: `False -> True`. The suite passes with it
+applied.* Voice: "This merge request has twelve passing tests and 100%
+coverage. Mutiny flipped one word in its permission check, so any customer can
+cancel anyone's order, and every test still passed. The gate says no."
 
-**0:50 to 1:15. It lands.** The `mutiny:` commit on the branch, the evidence
-note on the MR, the new pipeline: score up, policy gate passes, auto-merge.
-Voice: "No human checked the model's work. The proof did."
+**0:20 to 0:50. Duo writes the fix.** The Duo flow session (**AI** >
+**Sessions**): hunt posts the survivors note; repair writes
+`test_mutiny_refunds...`; `mutiny verify` prints `"proven": true`. Voice: "A
+GitLab Duo flow writes the missing tests, and mutiny runs each one against the
+real code and the broken one. Only tests that pass on one and fail on the
+other are kept."
 
-**1:15 to 1:45. The lifecycle.** Pipeline graph; the Cloud Run board with the
-score per pipeline and the proven tests; the scheduled issue listing what no
-test could kill. Name the stages on screen.
+**0:50 to 1:15. The pipeline checks Duo.** The `mutiny:` commit; the new
+pipeline; the `mutiny:reverify` log: `N proven, 0 failed`; the score above
+60%, the gate green; auto-merge. Voice: "Duo's commit is not trusted either.
+The pipeline rebuilds every mutant and proves every test again. No human
+checked the model's work. The proof did, twice."
 
-**1:45 to 2:15. Why trust it.** A rejected draft that read the source file. An
+**1:15 to 1:45. The lifecycle.** The pipeline graph: SAST and secret
+detection on the merge request, the package, and (only if deployed) the Cloud
+Run board with the score per pipeline. Name on screen only the stages that ran.
+
+**1:45 to 2:15. Why trust it.** In a terminal: replace a proven test with one
+that cannot tell the versions apart, run `mutiny reverify`: `failed`. An
 unkillable survivor going to a human as possibly equivalent. One line on ACH:
 "Meta proved this works with a 70B model inside Meta. Mutiny brings it to
 every GitLab merge request, and proves each test before you see it."
 
 **2:15 to 2:45. Who it is for.** "If agents write your code and your tests, the
-tests need an adversary." Real library numbers. Gemma 4 on a CPU: private.
+tests need an adversary." Real library numbers. "In our study, on bugs a
+test can catch, about three in four of the green tests a small model wrote
+caught nothing." Diff scoping: the measured energy saving.
 
 **2:45 to 2:58.** Close on the green pipeline: "Your pipeline is green. Now it
 means something."
 
-Record with a real person's voice (Subomi), not TTS.
+Record with a real person's voice (Subomi), not TTS. No third-party music or
+logos.
 
 ---
 
 ## Before submitting (Subomi)
 
-- [ ] GitLab contributor onboarding (about 24 business hours): see REPORT.md
-- [ ] Push this repo to the provisioned GitLab project; MIT visible; pipelines run
-- [ ] `MUTINY_GITLAB_TOKEN`, flow + agent created, triggers set (docs/GITLAB.md)
-- [ ] GCP project, `deploy/gcp/setup.sh`, variables, first deploy, paste URL
-- [ ] Original project URL public (the GitHub repo is private today)
-- [ ] Demo merge request run end to end at least twice, for pipeline history
-- [ ] Video recorded, under 3:00, public or unlisted on YouTube
-- [ ] Check the carbon assumptions in docs/CARBON.md; opt in to the Environmental prize on the form
-- [ ] Select stages on the form (they "will be validated")
+Follow `docs/GITLAB-RUNBOOK.md` in order. Then:
+
+- [ ] Every PENDING in this file replaced with a link, or the claim deleted
+- [ ] Original project public, URL pasted (Path B requires it)
+- [ ] Video under 3:00, public or unlisted on YouTube
+- [ ] Environmental prize opted in on the form; carbon section pasted
+- [ ] Stages selected on the form = rows with a link (they "will be validated")
+- [ ] Submitted by 26 Oct; then freeze until 16 Nov
