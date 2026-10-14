@@ -1,0 +1,27 @@
+{
+ "machine": {
+  "cpu": "AMD Ryzen 9 9900X 12-Core Processor",
+  "threads": 24,
+  "tdp_w": 120.0,
+  "w_per_busy_thread": 5.0,
+  "rapl_readable": false
+ },
+ "runs": {
+  "scoped": {
+   "command": "python -m mutiny <scratch copy> --test 'python -m pytest -q -x -p no:cacheprovider test' --no-docker --no-semantic --workers 6 --only 'tabulate/*.py' --diff-base 'HEAD~1'",
+   "exit": 0,
+   "wall_s": 2.8,
+   "cpu_s": 10.7,
+   "summary": "6 runnable mutants in 2.8s",
+   "rapl_wh": null,
+   "estimated_wh": 0.0149
+  }
+ },
+ "functions": {
+  "count": 68,
+  "median_mutants": 6,
+  "p90_mutants": 37,
+  "file_mutants": 1045,
+  "changed": "_expand_numparse"
+ }
+}

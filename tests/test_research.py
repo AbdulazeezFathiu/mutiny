@@ -5,6 +5,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "research"))
+sys.path.insert(0, ROOT)
 
 import analyze                                           # noqa: E402
 
@@ -71,6 +72,18 @@ def test_the_equivalence_audit_reweighs_the_never_killed_survivors():
     assert "theatre_nonequiv" not in partial
     print("PASS the equivalence audit drops equivalent survivors and, separately, "
           "kills that need setup")
+
+def test_energy_counts_mutants_per_function():
+    import energy
+    src = ("LIMIT = 3\n\n\ndef small(x):\n    return x > 1\n\n\n"
+           "def big(x, y):\n    if x and y:\n        return x + y\n    return x - LIMIT\n")
+    fns = {name: n for name, _, _, n in energy.mutants_per_function(src, "m.py")}
+    assert set(fns) == {"small", "big"}, fns
+    assert fns["small"] > 0 and fns["big"] > 0, fns
+    from mutiny.mutate import generate
+    # module-level mutants (LIMIT) belong to no function
+    assert sum(fns.values()) < len(generate(src, "m.py"))
+    print("PASS the energy script attributes mutants to the function they sit in")
 
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
