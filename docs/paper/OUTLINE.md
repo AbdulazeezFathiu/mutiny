@@ -24,10 +24,13 @@ which can take days: join early.
 - Lead claim: **verifier reliability for test-writing agents: green is not
   tested.** The agent's own acceptance check ("the new test passes") is the
   object of study; the mutant gives it a ground truth.
-- Do not lead with "88%". It pools 27 never-killed survivors, where every
-  green draft catches nothing by construction and many may be equivalent.
-  Lead with the killable-only theatre rate (27% [0%, 44%], 4 of 15 green
-  drafts) and state the equivalence audit's result next to it (F5).
+- Do not lead with the pooled "88%"; lead with the audited rate. The
+  equivalence audit (F5) found only 6 of 32 survivors equivalent, so the
+  pooled number was not mostly an equivalence artefact, as feared. On the 26
+  non-equivalent survivors, 86% [72%, 97%] of green drafts caught nothing; on
+  the 16 catchable in the default configuration through ordinary calls,
+  73% [48%, 92%]. The killable-only 27% is chosen by outcome (the five
+  survivors the model could handle) and must not be the headline either.
 - Feedback claim: weaken to "execution feedback raised yield from 4% to 12%"
   until a **placebo-feedback** control exists (2608.19626 shows feedback gains
   can vanish against a density-matched placebo). The placebo condition is
@@ -148,17 +151,22 @@ over the 32 survivors. Write the prose around these; do not round them up.
 - **F1 (RQ1, capability).** With execution feedback (up to 3 drafts), 12%
   [3%, 22%] of survivors got a proven killing test (condition full, 3 seeds:
   16%, 9%, 10%). First drafts alone: 4% [0%, 12%]. Feedback roughly triples
-  the yield, from a low base. By library: semver 29% [8%, 58%], slugify 9%,
+  the yield, from a low base (no placebo control yet: see threats). On the
+  26 survivors the audit proved non-equivalent: 15% [3%, 27%]. By library: semver 29% [8%, 58%], slugify 9%,
   tabulate 9%, inflection 0%.
-- **F2 (RQ2, theatre).** Report it split, never pooled alone. On the 5
-  killable survivors, **4 of 15 green drafts (27% [0%, 44%]) also passed on
-  the mutant** they were written to catch. On the 27 never-killed survivors,
-  75 of 75 did, by construction (no draft ever killed them), and many of
-  those may be equivalent; see F5. Pooled, 88% [75%, 97%] of green drafts
-  caught nothing, and a "run it, it is green" check would have accepted a
-  vacuous test in 81% [65%, 96%] of episodes with any green draft: true
-  numbers, but dominated by the never-killed set, so never quote them without
-  the split. (The earlier candidate sentence "nine in ten..." is withdrawn.)
+- **F2 (RQ2, theatre). The headline, on audited survivors.** Of the green
+  drafts written for survivors the equivalence audit proved non-equivalent
+  (26 of 32), **66 of 77 also passed on the mutant: 86% [72%, 97%]**. On the
+  stricter set catchable through ordinary calls in the library's default
+  configuration (16), **30 of 41: 73% [48%, 92%]**. Pooled over all 32 it is
+  88% [75%, 97%], and a "run it, it is green" check would have accepted a
+  vacuous test in 81% [65%, 96%] of episodes with any green draft. By
+  construction every green draft on a never-killed survivor caught nothing,
+  so also report the outcome-selected split (killable 4 of 15, 27%; never
+  killed 75 of 75) and explain why neither half is the headline. Candidate
+  sentence: "On bugs a test can catch, about three in four of the tests a
+  small model wrote that passed would not have caught the bug they were
+  written for."
 - **F3 (RQ3, anatomy).** 453 drafts: 171 cut off while reasoning in comments
   (62% of first drafts, 98/157), 131 green but catching nothing, 108 wrong
   about what the code returns (failed on the original), 24 could not run, 2
@@ -170,14 +178,24 @@ over the 32 survivors. Write the prose around these; do not round them up.
 - **F4 (RQ4, context).** Paired on seed 0: existing-tests context 5/32,
   call-graph callers 3/32, no context 3/32. Discordant pairs 2-0 in both
   comparisons: suggestive, not significant at this n. Say so.
-- **F5 (ceiling).** Only 5 of 32 survivors were killed by any draft in any run
-  (a lower bound on the non-equivalent ones); on those five the repair rate
-  is 79%. Reading the 27 never-killed: several look equivalent or observable
-  only through CLI help text (argparse help strings, a `__package__` check),
-  others are rule-ordering constants in inflection whose effect needs a
-  specific word. **To do before submission: an equivalence audit of the 27**
-  (by hand or by a stronger model plus a check), because it decides whether
-  F1 is "the model is weak" or "most survivors are unkillable".
+- **F5 (ceiling, equivalence audit, done 13-14 Oct 2026).** 5 of 32
+  survivors were killed by some Gemma draft. The other 27 were each given to
+  a stronger agent (Claude, an AI coding agent) to kill, with every kill
+  proven by `mutiny verify` and re-proven independently
+  (`research/equivalence.json`, tests in `research/equivalence/`): **21
+  killable, 6 equivalent, 0 unknown.** 11 of the 21 fall to an ordinary call
+  (a help string, an error message, a deprecation warning, a CLI side
+  effect on `sys.path`, a private helper called directly); 10 need setup (a
+  stub of an optional dependency, a module-level setting, or registering a
+  new inflection rule through the private `_irregular`). The equivalent six
+  have one-line arguments (a branch only reached when a guard already holds;
+  `[x] * 0 == [x] * -1`; `group(0) == group(1)` for a pattern that is all one
+  group; truncation loops that end the same way), several backed by 20,000
+  to 300,000 random differential inputs. So F1 is "the model is weak", not
+  "most survivors are unkillable": repair rate on the 26 non-equivalent
+  survivors is 15% [3%, 27%], on the 16 default-configuration ones 24% [7%,
+  44%]. Caveat: the auditor is a different and much stronger model; say so,
+  and release its tests so anyone can check them.
 - **F6 (cost).** Median 141 s and about 8,500 tokens per episode on a shared
   24-core box, 10 threads, no GPU; decode 3 to 15 tokens/s depending on load.
 - **F7 (harness matters more than expected).** Three pilots (16 episodes, 1
