@@ -19,7 +19,7 @@ import time
 from dataclasses import dataclass, field
 
 from .execute import LocalExecutor, Target, Verdict, judge
-from .mutate import generate, is_data_module
+from .mutate import Mutant, generate, is_data_module
 
 
 def _note(report, rel):
@@ -153,8 +153,15 @@ def run(target: Target, *, limit_per_file: int | None = None,
             continue
         if keep is not None and not keep(None, rel):
             continue
+        want = None
+        if keep is not None:
+            # The scope only looks at the path and the line, so it can be asked
+            # per site before a mutant is built rather than after.
+            def want(line, rel=rel, src=src):
+                return keep(Mutant(path=rel, line=line, col=0, kind="",
+                                   original="", mutated=""), src)
         try:
-            found = generate(src, rel, limit=limit_per_file)
+            found = generate(src, rel, limit=limit_per_file, want=want)
         except SyntaxError as e:
             report.skipped.append((rel, f"could not parse: {e}"))
             continue

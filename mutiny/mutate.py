@@ -181,16 +181,18 @@ class _Mutator(ast.NodeTransformer):
         self.seen = -1
         self.applied = None
         self.skip = skip or set()
+        self.lines = []          # the line of every site, in index order
 
-    def _hit(self):
+    def _hit(self, node):
         self.seen += 1
+        self.lines.append(node.lineno)
         return self.seen == self.target
 
     def visit_Compare(self, node):
         self.generic_visit(node)
         for i, op in enumerate(node.ops):
             for new in COMPARE_SWAPS.get(type(op), []):
-                if self._hit():
+                if self._hit(node):
                     out = copy.deepcopy(node)
                     out.ops[i] = new()
                     self.applied = ("compare", _opname(op), _opname(new()),
@@ -201,7 +203,7 @@ class _Mutator(ast.NodeTransformer):
     def visit_BinOp(self, node):
         self.generic_visit(node)
         for new in BINOP_SWAPS.get(type(node.op), []):
-            if self._hit():
+            if self._hit(node):
                 out = copy.deepcopy(node)
                 out.op = new()
                 self.applied = ("binop", _opname(node.op), _opname(new()),
@@ -212,7 +214,7 @@ class _Mutator(ast.NodeTransformer):
     def visit_BoolOp(self, node):
         self.generic_visit(node)
         new = BOOLOP_SWAPS.get(type(node.op))
-        if new and self._hit():
+        if new and self._hit(node):
             out = copy.deepcopy(node)
             out.op = new()
             self.applied = ("boolop", _opname(node.op), _opname(new()),
@@ -232,7 +234,7 @@ class _Mutator(ast.NodeTransformer):
             # sitting in the report beside the findings that matter.
             return node
         if isinstance(node.value, bool):
-            if self._hit():
+            if self._hit(node):
                 self.applied = ("constant", repr(node.value),
                                 repr(not node.value), node.lineno,
                                 node.col_offset)
@@ -248,12 +250,12 @@ class _Mutator(ast.NodeTransformer):
                 if new == node.value or new in offered:
                     continue
                 offered.append(new)
-                if self._hit():
+                if self._hit(node):
                     self.applied = ("constant", repr(node.value), repr(new),
                                     node.lineno, node.col_offset)
                     return ast.copy_location(ast.Constant(value=new), node)
         elif isinstance(node.value, str) and node.value:
-            if self._hit():
+            if self._hit(node):
                 self.applied = ("constant", repr(node.value), "''",
                                 node.lineno, node.col_offset)
                 return ast.copy_location(ast.Constant(value=""), node)
@@ -262,7 +264,7 @@ class _Mutator(ast.NodeTransformer):
     def visit_Return(self, node):
         self.generic_visit(node)
         if node.value is not None and not _is_none(node.value):
-            if self._hit():
+            if self._hit(node):
                 self.applied = ("return", "the value", "None",
                                 node.lineno, node.col_offset)
                 return ast.copy_location(ast.Return(value=ast.Constant(None)), node)
@@ -291,12 +293,30 @@ def count_sites(source: str) -> int:
     return m.seen + 1
 
 
-def generate(source: str, path: str = "<unknown>", limit: int | None = None):
-    """Every single-point mutant of this file, one at a time."""
+def site_lines(source: str) -> list:
+    """The line of every mutation site, by site index, without building any."""
     tree = ast.parse(source)
-    total = count_sites(source)
+    m = _Mutator(-1, skip=_docstring_nodes(tree) | _annotation_nodes(tree))
+    m.visit(tree)
+    return m.lines
+
+
+def generate(source: str, path: str = "<unknown>", limit: int | None = None,
+             want=None):
+    """Every single-point mutant of this file, one at a time.
+
+    `want(line)` skips sites on lines it rejects before they are built.
+    Building one is a deep copy and an unparse of the whole module, so a merge
+    request scoped to one function of a large file would otherwise pay for
+    every mutant in the file and keep a handful.
+    """
+    tree = ast.parse(source)
+    lines = site_lines(source)
+    total = len(lines)
     out = []
     for i in range(total if limit is None else min(total, limit)):
+        if want is not None and not want(lines[i]):
+            continue
         # Docstring ids are recomputed per copy, since deepcopy gives new objects.
         work = copy.deepcopy(tree)
         m = _Mutator(i, skip=_docstring_nodes(work) | _annotation_nodes(work))

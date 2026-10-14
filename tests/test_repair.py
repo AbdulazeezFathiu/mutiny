@@ -487,6 +487,31 @@ def test_scope_keeps_whole_touched_functions_and_nothing_else():
     print("PASS a merge request mutates the functions it touched, all of them")
 
 
+def test_a_scoped_run_builds_only_the_mutants_it_keeps():
+    # Building a mutant is a deep copy and an unparse of the whole module. On
+    # tabulate (3,000 lines, 1,777 mutants) a merge request touching one
+    # six-mutant function spent ~110 of its ~130 CPU-seconds building mutants
+    # it then threw away. The diff scope is now applied per site, by line,
+    # before anything is built.
+    from mutiny import mutate
+    keep = scope.keeper({"pricing.py": {3}})
+    full = [m for m in mutate.generate(SOURCE, "pricing.py") if keep(m, SOURCE)]
+    built = []
+    real = mutate.ast.unparse
+    mutate.ast.unparse = lambda tree: built.append(1) or real(tree)
+    try:
+        lean = mutate.generate(SOURCE, "pricing.py", want=lambda line: keep(
+            Mutant(path="pricing.py", line=line, col=0, kind="", original="",
+                   mutated=""), SOURCE))
+    finally:
+        mutate.ast.unparse = real
+    assert [(m.id, m.source) for m in lean] == [(m.id, m.source) for m in full]
+    assert len(built) == len(lean) < len(mutate.generate(SOURCE, "pricing.py")), built
+    t = repo()
+    rep = engine.run(t, workers=2, keep=keep)
+    assert sorted(v.mutant.id for v in rep.verdicts) == sorted(m.id for m in full)
+    print(f"PASS a scoped run builds {len(lean)} mutants, not every mutant in the file")
+
 def test_diff_base_scopes_a_real_git_run():
     t = repo()
     git = ["git", "-C", t.root, "-c", "user.email=t@t", "-c", "user.name=t"]
