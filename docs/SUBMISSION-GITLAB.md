@@ -163,7 +163,7 @@ The original project, mutiny's mutation engine (MIT, first commit 14 Sep
 2026, last commit 17 Sep 2026, branch `master`), is at **PENDING-original
 (make it public, then paste its URL)**. It found survivors and reported them;
 it wrote no code and had no CI integration. Everything below was built in the
-submission period, on 13 Oct 2026 (branch `first-place`):
+submission period, on 13 and 14 Oct 2026 (branch `first-place`):
 
 - the repair agent (`mutiny/repair.py`): draft, verify, feedback loop, sweep
 - `mutiny verify`, the proof any agent's test must pass, and `mutiny reverify`,
