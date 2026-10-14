@@ -1,6 +1,6 @@
 # mutiny
 
-**Your pipeline is green. Mutiny finds the bugs your tests would let through, writes the test that catches each one, and proves it before anyone reviews it.**
+**Your pipeline is green. Mutiny finds the bugs your tests would let through, writes the test that catches each one, proves it, and proves it again in CI because the agent that committed it is not trusted either.**
 
 ```text
 merge request "Add order cancellation rules"    12 tests, all passing, 100% line coverage
@@ -114,17 +114,47 @@ On real libraries, with their own suites, unmodified, every survivor confirmed b
 
 **Why the proof step is not optional.** In the [Gemma 4 study](docs/paper/OUTLINE.md) (Gemma 4 E2B on a CPU, 32 real survivors in four libraries, 157 runs, every draft logged), most tests the model wrote that passed on the real code did not catch the bug they were written for. An [equivalence audit](research/equivalence.json) of every survivor no draft killed found 6 of the 32 to be equivalent (no test can catch them) and proved a killing test for the other 21. On the 26 that a test can catch, **66 of the 77 green drafts caught nothing: 86% [72%, 97%]**. Counting only the 16 a test can catch through ordinary calls in the library's default configuration: 30 of 41, 73% [48%, 92%]. The drafts called the code on input where both versions agree, or asserted nothing. A pipeline that accepts "the new test is green" would have merged them. Mutiny accepted none of them. With execution feedback the same small model produced proven tests for 15% [3%, 27%] of the catchable survivors, against 4% of all survivors from first drafts. Data and figures: [docs/paper/RESULTS.md](docs/paper/RESULTS.md).
 
-## How this differs from Meta's ACH
+## Prior art, and what is new here
 
-Meta's ACH ([Foster et al., 2025](https://arxiv.org/abs/2501.12862)) showed that LLM-generated mutants plus LLM-generated tests that kill them work at industrial scale: engineers accepted 73% of its privacy-hardening tests. Mutiny builds on that idea and differs in where it runs and what it trusts:
+Mutiny builds on work that already showed the pieces work, and says so:
 
-| | ACH (Meta) | mutiny |
-|---|---|---|
-| Availability | internal to Meta (Kotlin, Android) | MIT licensed; Python; GitLab Duo flow, any CI, a laptop |
-| Model | Llama 3.1 70B on Meta's infrastructure | a 2B-class Gemma 4 on a CPU, any OpenAI-compatible endpoint, or the GitLab Duo agent itself |
-| Where mutants come from | an LLM, steered by a stated concern such as privacy | exhaustive deterministic operators on exactly what the merge request changed, plus optional model-written mutants |
-| Equivalent mutants | an LLM judge (precision 0.79, recall 0.47 before pre-processing) | no model judgement: what no proven test kills goes to a human in an issue, labelled as possibly equivalent |
-| What the reviewer gets | a test diff for human review | a test that has already passed on the original and failed on the mutant twice each in fresh copies, with that output attached; tests that read source instead of calling code are rejected before they run |
+- **Diff-scoped mutation testing at code review is Google's.** Petrović,
+  Ivanković, Fraser and Just, ["Practical Mutation Testing at Scale: A view
+  from Google"](https://doi.org/10.1109/TSE.2021.3107634) (IEEE TSE, 2021):
+  mutants on the changed, covered lines, surfaced to the reviewer.
+- **LLM-written tests that kill mutants, verified before review, are Meta's.**
+  ACH ([Foster et al., 2025](https://arxiv.org/abs/2501.12862)) proposes tests
+  that come with "unequivocal guarantees": they build, they "pass and do so
+  consistently, so they are non-flaky", and they "catch faults that no
+  existing test can catch". Engineers accepted 73% of them. Its equivalence
+  detector scores precision 0.79 and recall 0.47, rising to 0.95 and 0.96 with
+  simple pre-processing. Meta's newer **JiTTest** ([Becker et al., FSE 2026
+  industry track](https://arxiv.org/abs/2601.22832)) moves this to code-change
+  time: tests generated against a diff that fail on a problematic change.
+- **Open-source LLM mutation testing exists**:
+  [Mutahunter](https://github.com/codeintegrity-ai/mutahunter) (AGPL-3.0) has
+  an LLM write the mutants and runs your existing tests on them.
+- **"Covered but not checked"** has a name: pseudo-tested methods
+  (Niedermayr, Juergens and Wagner, 2016; Descartes for PIT). Mutiny's "test
+  theatre" is the same idea measured on tests an agent wrote.
+
+What mutiny adds is narrower, and it is the part those systems did not need:
+
+1. **A GitLab Duo flow that does the work and commits by itself.** Hunt,
+   repair and publish run as Duo Agent Platform agents on the merge request,
+   and the proven tests land on the MR branch without a human. ACH and
+   JiTTest are in-house pipelines; Mutahunter writes no tests.
+2. **Proof-carrying tests, re-proven because the committer is a model.** In
+   ACH the generator and the gate are one trusted system. Here the test is
+   committed by another agent, so its word is not taken: each committed test
+   names its mutant in a header, and the `mutiny:reverify` job rebuilds that
+   mutant from the commit and proves the test again (passes on the code,
+   fails on the mutant, twice each, fresh copies). One unproven test fails the
+   pipeline, and nothing merges or ships.
+3. **No model judges equivalence.** What no proven test kills goes to a
+   human in an issue, labelled possibly equivalent.
+4. **A measured theatre rate** for small-model tests on audited,
+   non-equivalent survivors (above), and MIT, Python, any CI or a laptop.
 
 ## Tests
 

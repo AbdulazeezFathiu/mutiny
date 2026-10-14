@@ -202,18 +202,21 @@ submission period, on 13 and 14 Oct 2026 (branch `first-place`):
 - the demo target `examples/shop` and the demo merge request
 - the Gemma 4 study (`research/`, `docs/paper/`)
 
-### How it differs from Meta's ACH
+### Prior art, and what is new
 
-Meta's ACH (Foster et al., arXiv 2501.12862, 2025) generates mutants and
-killing tests with Llama 3.1 70B inside Meta, and engineers accepted 73% of its
-tests. Mutiny is the open, merge-request-shaped version of that idea with a
-different trust model: it mutates exactly what each merge request changed,
-uses the GitLab Duo agent or a 2B Gemma 4 on a CPU as the writer, makes no
-model judgement about equivalence (unkillable survivors go to a human), and
-attaches executed proof to every test before a reviewer sees it, then proves
-it again in the pipeline. It runs in any GitLab project whose
-`.gitlab/duo/agent-config.yml` installs mutiny (one setup line); only this
-repository is set up so far.
+Google showed diff-scoped mutation testing at code review (Petrović et al.,
+IEEE TSE 2021). Meta's ACH showed that LLMs can write tests that kill
+mutants, and only shows engineers tests that build, pass consistently and
+catch the fault (Foster et al., arXiv 2501.12862; 73% accepted); its
+successor JiTTest generates such tests at code-change time (arXiv 2601.22832,
+FSE 2026 industry track). Mutahunter is the open-source LLM mutation tester
+(AGPL-3.0; it does not write tests). Mutiny brings both ideas to any GitLab
+merge request as a Duo flow that commits by itself, and adds one thing their
+in-house pipelines did not need: **when the test is committed by another
+agent, CI re-proves it from the mutant it carries** (`mutiny:reverify`), so
+no model's word reaches the main branch or production. It makes no model
+judgement about equivalence: unkillable survivors go to a human. Links and
+quotes: README, "Prior art, and what is new here".
 
 ### Impact
 
@@ -317,9 +320,10 @@ stages that ran.
 
 **1:45 to 2:15. Why trust it.** In a terminal: replace a proven test with one
 that cannot tell the versions apart, run `mutiny reverify`: `failed`. An
-unkillable survivor going to a human as possibly equivalent. One line on ACH:
-"Meta proved this works with a 70B model inside Meta. Mutiny brings it to
-every GitLab merge request, and proves each test before you see it."
+unkillable survivor going to a human as possibly equivalent. One line on
+prior art: "Google and Meta showed this works inside their own walls. Mutiny
+brings it to every GitLab merge request, and because another agent commits
+the test, the pipeline proves it again."
 
 **2:15 to 2:45. Who it is for.** "If agents write your code and your tests, the
 tests need an adversary." Real library numbers. "In our study, on bugs a
