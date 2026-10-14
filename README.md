@@ -140,7 +140,7 @@ python3 tests/test_report.py       # the HTML report
 python3 tests/test_research.py     # the study's analysis
 ```
 
-177 tests in 9 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
+178 tests in 9 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
 
 ## Licence
 
