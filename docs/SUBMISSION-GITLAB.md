@@ -113,8 +113,9 @@ now cancel anyone's order.
 The model drafts. Mutiny decides, twice: once before the commit and once in
 the pipeline. That is what makes hands-off safe.
 
-Measured locally on the demo merge request (13 Oct 2026, `mutiny repair` with
-Gemma 4 E2B on a CPU standing in for Duo): 4 proven tests killed 9 of the 10
+Measured on the demo merge request (13 Oct 2026, `mutiny repair` with
+Gemma 4 E2B on a CPU standing in for Duo, on a borrowed machine no longer
+available; the GitLab run replaces this as the evidence): 4 proven tests killed 9 of the 10
 survivors, line 25's test on the first draft; the score went from 47% to 95%
 and the gate cleared; `mutiny reverify` re-proved all 4. Evidence:
 `docs/demo/cancel/`. The same loop through the Duo flow on GitLab.com is
@@ -256,7 +257,10 @@ registry, Google Cloud Run, Workload Identity Federation, Gemma 4, Python.
 
 Method: Software Carbon Intensity, SCI = (E x I) + M per R, with R = one
 merge request. Measured on python-tabulate's own suite (1,777 mutants) on a
-Ryzen 9 9900X, script and raw output in the repository
+borrowed shared machine (Ryzen 9 9900X) that is no longer available, so
+**re-run on your own machine before submitting and paste those numbers
+instead** (`docs/CARBON.md`, "Re-run on your own machine"; the scoped run takes
+seconds). PENDING-energy. Script and raw output in the repository
 (`research/energy.py`, `docs/energy/`, `docs/CARBON.md`):
 
 - **Diff scoping, measured: 518x less CPU time.** Mutation-testing the whole

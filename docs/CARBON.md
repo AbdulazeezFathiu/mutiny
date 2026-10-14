@@ -12,7 +12,19 @@ Parsing and reporting are milliseconds. So the levers are how many mutants a
 merge request has to build and run, and how long each run lasts. When the
 repair agent runs on a CPU, the model is a cost of the same size again.
 
-## Measured (13-14 Oct 2026)
+## Measured (13-14 Oct 2026, on a machine no longer available)
+
+> **Where these numbers come from (read before citing them).** The energy
+> runs below, the demo repair (`docs/demo/cancel/`) and the Gemma 4 study
+> were run on 13 and 14 Oct 2026 on a borrowed, shared 24-thread machine
+> (AMD Ryzen 9 9900X) that is not the author's and that he no longer uses.
+> The scripts and raw outputs are in the repository, but the machine is not
+> available to reproduce them. Treat every figure measured there as a
+> **historical measurement**, and re-run the headline ones on your own
+> machine before quoting them in a submission (commands in "Re-run on your
+> own machine" at the end of this file). The ratio (518x) is a property of
+> diff scoping and should hold on any machine; the CPU-seconds and the
+> watt-hours will not match.
 
 Machine: AMD Ryzen 9 9900X (12 cores, 24 threads, 120 W TDP), shared with
 other jobs (load average 10 to 30 during the runs), every run at `nice 15`.
@@ -103,3 +115,38 @@ python3 research/energy.py --repo <tabulate checkout> \
 
 Where RAPL is readable (root, or a relaxed `perf_event_paranoid`), the output
 also carries `rapl_wh`, a measured package energy, next to the estimate.
+
+## Re-run on your own machine
+
+On a laptop, plug in first: the whole-package run is about 5,500 CPU-seconds
+(roughly 10 to 15 minutes of wall time on 10 cores). The scoped run alone is
+seconds. `--tdp` and `--threads` set the energy estimate; for an Apple M2 Pro
+use its package power under load (about 30 W) over its 12 threads, and say
+so next to the result.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate && pip install -q pytest
+MUTINY_RUNS=$HOME/mutiny-runs python3 research/harness.py prepare --repos python-tabulate
+T=$HOME/mutiny-runs/repos/python-tabulate
+# scoped only (seconds), safe on battery:
+python3 research/energy.py --repo $T \
+    --test "python -m pytest -q -x -p no:cacheprovider test" \
+    --only 'tabulate/*.py' --file tabulate/__init__.py --workers 4 \
+    --tdp 30 --threads 12 --skip-full --out docs/energy/tabulate-scoped-own-machine.json
+# whole package too (plugged in):
+python3 research/energy.py --repo $T \
+    --test "python -m pytest -q -x -p no:cacheprovider test" \
+    --only 'tabulate/*.py' --file tabulate/__init__.py --workers 6 \
+    --tdp 30 --threads 12 --out docs/energy/tabulate-own-machine.json
+```
+
+Then replace the table above with the new numbers, note the machine (model,
+cores, plugged in), and update the carbon section of
+`docs/SUBMISSION-GITLAB.md`. On macOS, `sudo powermetrics --samplers
+cpu_power -i 1000` during the run gives a measured package power to use
+instead of the estimate.
+
+The demo repair with Gemma 4 E2B can be re-run the same way on the laptop
+(`docs/demo/cancel/README.md` has the command); expect a different time and
+draft count, since the model samples.
+

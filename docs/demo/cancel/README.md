@@ -29,6 +29,12 @@ $ python3 -m mutiny DIR --test "python3 -m pytest -q -x" --no-docker \
 `gemma-4-E2B_q4_0-it.gguf` served by llama.cpp (build 11583) on 8 CPU threads
 at `nice 15`, no GPU, on a shared machine (AMD Ryzen 9 9900X):
 
+> Run on a borrowed shared machine that is no longer available to the author,
+> so this run cannot be reproduced on the same hardware. The tests, drafts and
+> `repair.json` are the record; to reproduce, run the command above on your own
+> machine with Gemma 4 E2B in llama.cpp or Ollama (`docs/CARBON.md`, "Re-run on
+> your own machine"). On GitLab the Duo flow does this step instead.
+
 | survivor | outcome |
 |---|---|
 | line 25 `False -> True` | `test_mutiny_refunds_l25_c7195b.py`, **first draft**, 44 s |
