@@ -81,7 +81,7 @@ git ls-remote gitlab            # what is already there?
   ```
 
 Expected, in **Build** > **Pipelines**: one pipeline on `main` with the jobs
-`suites`, `ground-truth`, `mutiny:reverify`, `semgrep-sast`,
+`suites`, `shop:coverage`, `ground-truth`, `mutiny:reverify`, `semgrep-sast`,
 `secret_detection`, `validate-items`, `mutiny:main`, `wheel`, all green. The
 project overview shows **MIT License**. If the pipeline says "no runners" or
 has zero jobs, see step 1.
@@ -149,7 +149,8 @@ MUTINY_GITLAB_TOKEN=<token> CI_PROJECT_ID=$PID python3 scripts/demo_mr.py --hand
 
 Expected: it prints the merge request URL. Open it. Within a few minutes:
 
-1. **Pipeline (red, on purpose).** `mutiny:mr:shop` fails with
+1. **Pipeline (red, on purpose).** The MR widget shows **Test coverage
+   100.00%** (from `shop:coverage`), yet `mutiny:mr:shop` fails with
    `mutation score 47% is under the 60% this pipeline requires`.
    `mutiny:reverify` is green (`0 proven, 0 failed, 0 stale -> ok`).
    `semgrep-sast` and `secret_detection` ran on the MR pipeline.
