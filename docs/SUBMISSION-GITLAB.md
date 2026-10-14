@@ -35,6 +35,16 @@ Status words used below: **PENDING-<step>** means the claim needs that step of
 before submitting. Everything not marked has run (locally) and is evidenced in
 the repository.
 
+| marker | what resolves it | where |
+|---|---|---|
+| PENDING-6 | the first Duo flow session and the demo MR's two pipelines (part 5: the merge reaching production) | runbook step 6 |
+| PENDING-7 | the tag pipeline publishing the wheel | runbook step 7 |
+| PENDING-8 | the scheduled pipeline's issue | runbook step 8 |
+| PENDING-9 | the Cloud Run deploy of the shop and the board (Path B's required URL) | runbook step 9 |
+| PENDING-original | the original project made public, its URL pasted | runbook step 10.2 |
+| PENDING-energy | the energy numbers re-run on your own machine | `docs/CARBON.md`, "Re-run on your own machine" |
+| PENDING-library | the python-slugify MR and session URLs (optional beat) | `docs/REAL-LIBRARY.md`, "On GitLab" |
+
 ---
 
 ## Project name

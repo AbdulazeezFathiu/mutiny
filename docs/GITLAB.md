@@ -35,9 +35,9 @@ runs, not the GitLab pipeline.
 
 Flows and agents live in the AI Catalog. Two ways to get them there:
 
-- **UI, fastest.** Automate > Flows > New flow, paste the `definition:` block
+- **UI, fastest.** AI > Flows > New flow (the menu may read Automate on some tiers; use what the UI shows), paste the `definition:` block
   of `flows/mutiny.yml` (the part under `definition:`, unindented). Then
-  Automate > Agents > New agent for `agents/mutiny-explainer.yml` (system
+  AI > Agents > New agent for `agents/mutiny-explainer.yml` (system
   prompt and tools).
 - **From the repository.** The pipeline includes the `components/ai-catalog`
   CI component. Create a project access token (role *Maintainer*, scope
@@ -58,8 +58,11 @@ pytest installed and PyPI reachable. It is read from the default branch only.
 
 See `deploy/gcp/README.md`. In short: run `deploy/gcp/setup.sh` once with an
 owner login, paste the variables it prints into CI/CD variables, and the next
-pipeline on the default branch deploys the board to Cloud Run as the
-`production` environment and smoke tests it.
+pipeline on the default branch ships the shop service to Cloud Run as the
+`production` environment (after `mutiny:release-gate` and `mutiny:reverify`
+pass; smoke tested before it gets traffic) and deploys the mutiny board
+alongside. Path B requires this live deployment, so it is not optional for
+the hackathon entry.
 
 ## 6. Scheduled runs (Plan, Monitor)
 

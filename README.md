@@ -70,16 +70,16 @@ Duo writes the tests and mutiny proves them. The flow's publish step is itself a
 | Verify | test suites, then mutiny on the MR diff, with findings in the MR's Code Quality widget |
 | Package | wheel built on every main pipeline and published to the GitLab package registry on tags |
 | Secure | SAST and secret detection on MR pipelines too (`AST_ENABLE_MR_PIPELINES`), plus untested guard code reported as critical |
-| Release | main deploys the mutiny board to **Google Cloud Run** as the `production` environment |
+| Release | a merge that passes `mutiny:release-gate` (mutiny on what the merge changed) and `mutiny:reverify` ships the shop service to **Google Cloud Run** as `production`; the new revision gets traffic only after its smoke test passes. The mutiny board deploys alongside |
 | Configure | Workload Identity Federation from GitLab to Google Cloud, no stored keys ([`deploy/gcp`](deploy/gcp)); the flow's runtime as code ([`.gitlab/duo/agent-config.yml`](.gitlab/duo/agent-config.yml)) |
-| Monitor | the board is smoke tested after each deploy and keeps the score per pipeline, plus a badge |
+| Monitor | production's permission rules are smoke tested after each deploy and daily; the board keeps the score per pipeline, plus a badge |
 | Govern | `--fail-under` blocks merge requests below the score policy; `mutiny:reverify` re-proves every committed test; the Duo flow and agent are schema-validated in CI |
 
-### Status (13 Oct 2026)
+### Status (14 Oct 2026)
 
 - **Runs today, locally:** the engine, `verify`, `reverify`, the repair agent with Gemma 4 E2B on a CPU, the demo merge request end to end (47% -> 95%), all 9 test suites. The flow and agent pass GitLab's AI Catalog validator (`components/ai-catalog@0.0.32`, whose schemas match gitlab-org/gitlab master), and `.gitlab-ci.yml` validates against GitLab's CI schema.
 - **Not yet run on GitLab.com** (waiting on hackathon onboarding): the pipeline, the Duo flow session, Code Quality on a real MR, auto-merge, the schedule, the package publish. The order to switch them on is [docs/GITLAB-RUNBOOK.md](docs/GITLAB-RUNBOOK.md).
-- **Not yet deployed:** the Cloud Run board (needs a Google Cloud project).
+- **Not yet deployed:** production, the shop service on Cloud Run that a merge ships to once `mutiny:release-gate` and `mutiny:reverify` pass (smoke tested on a no-traffic revision before it gets traffic), and the mutiny board. Both need a Google Cloud project; the service, the smoke test and the pipeline wiring are tested locally (`tests/test_shop_service.py`).
 
 A custom Duo Chat agent ([`agents/mutiny-explainer.yml`](agents/mutiny-explainer.yml)) explains a report in plain words. [`AGENTS.md`](AGENTS.md) holds the rule every coding agent in this repository follows: a test counts only when `mutiny verify` says it is proven.
 
@@ -168,9 +168,10 @@ python3 tests/test_endpoint.py     # the model endpoint on its bad days
 python3 tests/test_sandbox.py      # the container executor, with no daemon
 python3 tests/test_report.py       # the HTML report
 python3 tests/test_research.py     # the study's analysis
+python3 tests/test_shop_service.py # production: the shop service, its smoke test, the release gate
 ```
 
-178 tests in 9 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
+182 tests in 10 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
 
 ## Licence
 
