@@ -366,6 +366,48 @@ def test_the_pipeline_reproves_committed_tests_before_anything_merges():
     print("PASS mutiny:reverify runs on merge requests before auto-merge, and "
           "re-proves the demo's committed test")
 
+def test_the_demo_merge_request_targets_the_projects_default_branch():
+    # It used to hard-code "master"; the provisioned project's is not known.
+    import http.server
+    calls = []
+
+    class Fake(http.server.BaseHTTPRequestHandler):
+        def _reply(self, body):
+            raw = json.dumps(body).encode()
+            self.send_response(200 if self.command == "GET" else 201)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            calls.append(("GET", self.path, {}))
+            self._reply({"default_branch": "main"})
+
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            calls.append(("POST", self.path, body))
+            self._reply({"web_url": "http://gitlab.test/mr/1"})
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        env = {**os.environ, "MUTINY_GITLAB_TOKEN": "t", "CI_PROJECT_ID": "42",
+               "MUTINY_GITLAB_API": f"http://127.0.0.1:{srv.server_port}/api/v4"}
+        env.pop("MUTINY_DEMO_BASE", None)
+        run = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "demo_mr.py"),
+                              "--hands-off"], env=env, capture_output=True, text=True,
+                             timeout=60)
+    finally:
+        srv.shutdown()
+    assert run.returncode == 0 and run.stdout.strip() == "http://gitlab.test/mr/1", run.stderr
+    commit = next(b for m, p, b in calls if p.endswith("/repository/commits"))
+    mr = next(b for m, p, b in calls if p.endswith("/merge_requests"))
+    assert commit["start_branch"] == "main" and mr["target_branch"] == "main"
+    assert mr["labels"] == "mutiny:hands-off"
+    print("PASS the demo MR opens against the project's default branch")
+
 def test_repair_order_puts_guards_first():
     d = tree()
     from mutiny.mutate import generate

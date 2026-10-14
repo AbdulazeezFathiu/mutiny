@@ -34,7 +34,7 @@ Coverage tells you a line ran. It cannot tell you whether anything would notice 
 2. **Find.** Every mutant the suite still passes is a *survivor*: a specific change you could merge today with a green pipeline. Survivors are re-run before they are reported, so a flaky suite cannot invent findings. They appear on the merge request diff, on the line they changed. Survivors inside a function whose name says it guards something (`can_`, `auth`, `token`, `permission`, `validat`, ...) are marked critical; a name heuristic, not an analysis.
 3. **Write.** The repair agent drafts a test for each survivor, guard code first.
 4. **Prove.** A draft is kept only if it passes on the code as written and fails on the mutant, twice each in a fresh copy, and the whole suite stays green with it added. A draft that reads the source file instead of calling the code is rejected without being run. A failing draft goes back to the model with the output that proves why it failed.
-5. **Ship.** Proven tests are committed to the merge request, or opened as a separate one, with the evidence in the description. Survivors no test could kill go into an issue for a human: many are *equivalent* mutants that change no behaviour, and mutiny says so instead of pretending.
+5. **Ship.** Proven tests are committed to the merge request, or opened as a separate one, with the evidence in the description. Survivors no proven test killed go into an issue for a human: some are *equivalent* mutants that change no behaviour (6 of 32 in the study below), and mutiny says so instead of pretending.
 
 The model drafts. Mutiny decides. Nothing reaches a reviewer on the model's word: `mutiny repair` keeps only proven tests, and on GitLab the `mutiny:reverify` job proves every committed `test_mutiny_*.py` again, so a test an agent committed without proof fails the pipeline.
 
@@ -140,7 +140,7 @@ python3 tests/test_report.py       # the HTML report
 python3 tests/test_research.py     # the study's analysis
 ```
 
-174 tests in 9 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
+177 tests in 9 suites, standard library only. Mutiny is run against its own source, and [docs/ENGINEERING.md](docs/ENGINEERING.md) records everything that found: a `.pyc` caching bug that made reused working copies produce wrong verdicts in both directions, a suite that was quietly non-deterministic, and the equivalent mutants that cannot be killed.
 
 ## Licence
 
