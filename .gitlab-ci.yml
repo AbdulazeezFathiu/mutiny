@@ -1,16 +1,20 @@
 # mutiny on GitLab: every merge request is mutation tested on what it changed,
 # the gaps are posted on the MR and drawn on its diff, the repair agent writes
-# and proves the tests that close them, the score gates the merge, and main
-# deploys a live board to Google Cloud Run.
+# and proves the tests that close them, the score gates the merge, and every
+# merge that passes mutiny's checks again on main ships the shop service to
+# Google Cloud Run (production), smoke tested before it gets traffic.
 #
 #   plan      scheduled run files an issue for what the agent could not fix
 #   create    the GitLab Duo flow in flows/ (or the CI repair job) commits proven tests
 #   verify    suites + mutiny on the MR diff
 #   package   wheel built every main pipeline, published on tags
 #   secure    SAST + secret detection; survivors in guard code tagged critical
-#   release   Cloud Run deploy tracked as the production environment
+#   release   the shop service ships to Cloud Run as `production` once mutiny
+#             re-checks the merge on main; a revision gets traffic only after
+#             its smoke test passes. The mutiny board deploys alongside.
 #   configure Workload Identity Federation, infra as scripts in deploy/gcp
-#   monitor   board smoke test, score history, falling-score alert
+#   monitor   production smoke test after each deploy and daily; board score
+#             history and falling-score alert
 #   govern    --fail-under score policy blocks weak merges; mutiny:reverify re-proves
 #             every committed test_mutiny_*.py; flows validated
 #
@@ -74,6 +78,7 @@ suites:
     - python3 tests/test_repair.py
     - python3 tests/test_gitlab.py
     - python3 tests/test_research.py
+    - python3 tests/test_shop_service.py
 
 # What a reviewer sees today: the demo shop's line coverage, shown in the
 # merge request's pipeline widget. The point of the demo is that this reads
@@ -119,7 +124,7 @@ mutiny:mr:shop:
   script:
     - >
       python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
-      --no-docker --workers 4
+      --only "shop/**/*.py" --no-docker --workers 4
       --diff-base "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
       --json mutiny-findings.json --html mutiny-report.html
       --fail-under "$MUTINY_MIN_SCORE"
@@ -151,7 +156,34 @@ mutiny:main:
   script:
     - >
       python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
-      --no-docker --workers 4 --json mutiny-findings.json --html mutiny-report.html
+      --only "shop/**/*.py" --no-docker --workers 4
+      --json mutiny-findings.json --html mutiny-report.html
+
+# Release gate: before anything ships, mutation test exactly what this push to
+# main changed (the merge) and hold it to the same score policy as the merge
+# request. A merge that reached main some other way (a direct push, a merge
+# without the MR gate) is stopped here, before production. Nothing changed in
+# the shop means nothing to mutate, which passes.
+mutiny:release-gate:
+  stage: mutate
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule"
+  variables:
+    GIT_DEPTH: "0"
+  before_script:
+    - pip install -q pytest
+  script:
+    - >
+      if [ -n "$CI_COMMIT_BEFORE_SHA" ] && ! printf '%s' "$CI_COMMIT_BEFORE_SHA" | grep -qx '0*'
+      && git cat-file -e "$CI_COMMIT_BEFORE_SHA^{commit}" 2>/dev/null;
+      then BASE="$CI_COMMIT_BEFORE_SHA"; else BASE="HEAD~1"; fi;
+      echo "mutating what changed since $BASE";
+      python3 -m mutiny examples/shop --test "python3 -m pytest -q -x -p no:cacheprovider"
+      --only "shop/**/*.py" --no-docker --workers 4 --diff-base "$BASE"
+      --json mutiny-release.json --fail-under "$MUTINY_MIN_SCORE"
+  artifacts:
+    when: always
+    paths: [mutiny-release.json]
 
 # Govern what the agents commit. The Duo flow's publish step is a model
 # committing what another model reported as proven. This job takes neither
@@ -240,20 +272,51 @@ wheel:
 
 # ------------------------------------------------- release / configure (GCP)
 
-deploy:board:
-  stage: deploy
+# Google credentials without a key: GitLab's OIDC token, exchanged through
+# Workload Identity Federation (deploy/gcp/setup.sh creates the pool).
+.gcp:
   image: google/cloud-sdk:slim
-  needs: ["mutiny:main"]
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT && $GCP_WIF_PROVIDER
+  interruptible: false          # never cancel a deploy halfway through
   id_tokens:
     GCP_ID_TOKEN:
       aud: https://iam.googleapis.com/projects/$GCP_PROJECT_NUMBER/locations/global/workloadIdentityPools/$GCP_WIF_POOL/providers/$GCP_WIF_PROVIDER
+  before_script:
+    - deploy/gcp/wif-login.sh
+
+# Production: the shop service. Runs only when every check on this commit has
+# passed: the suites, mutiny:reverify (each committed agent test proven again)
+# and the release gate (the merge's mutation score). deploy-shop.sh deploys a
+# no-traffic revision, smoke tests it, and only then gives it the traffic, so
+# a revision that fails the smoke test never serves a request.
+deploy:shop:
+  extends: .gcp
+  stage: deploy
+  needs: ["suites", "ground-truth", "shop:coverage", "mutiny:reverify", "mutiny:release-gate"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule" && $GCP_PROJECT && $GCP_WIF_PROVIDER
+  resource_group: production
   environment:
     name: production
+    url: $SHOP_DEPLOYED_URL
+  script:
+    - SHOP_DEPLOYED_URL=$(SHOP_COMMIT="$CI_COMMIT_SHA" deploy/gcp/deploy-shop.sh | tail -1)
+    - printf 'SHOP_DEPLOYED_URL=%s\nSHOP_DEPLOYED_COMMIT=%s\n' "$SHOP_DEPLOYED_URL" "$CI_COMMIT_SHA" > shop.env
+  artifacts:
+    reports:
+      dotenv: shop.env
+
+# The mutiny board: a status page for the score, the proven tests and the
+# score history. Not the product; the shop above is.
+deploy:board:
+  extends: .gcp
+  stage: deploy
+  needs: ["mutiny:main"]
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GCP_PROJECT && $GCP_WIF_PROVIDER
+  environment:
+    name: board
     url: $BOARD_URL
   script:
-    - deploy/gcp/wif-login.sh
     - BOARD_URL=$(deploy/gcp/deploy.sh mutiny-findings.json "" mutiny-report.html | tail -1)
     - echo "BOARD_URL=$BOARD_URL" > deploy.env
   artifacts:
@@ -261,6 +324,20 @@ deploy:board:
       dotenv: deploy.env
 
 # ------------------------------------------------------------------ monitor
+
+# Production, after every deploy (the commit must be the one just shipped)
+# and on the daily schedule (set SHOP_URL as a CI/CD variable for that).
+monitor:shop:
+  stage: monitor
+  image: python:3.12-slim
+  needs:
+    - job: "deploy:shop"
+      optional: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE != "schedule" && $GCP_PROJECT && $GCP_WIF_PROVIDER
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $SHOP_URL
+  script:
+    - python3 deploy/gcp/smoke_shop.py "${SHOP_DEPLOYED_URL:-$SHOP_URL}" ${SHOP_DEPLOYED_COMMIT:+"$SHOP_DEPLOYED_COMMIT"}
 
 monitor:board:
   stage: monitor
